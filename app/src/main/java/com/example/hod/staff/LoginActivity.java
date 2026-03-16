@@ -11,11 +11,16 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.campus_space_scheduler.R;
+import com.example.campus_space_scheduler.R;
 import com.example.hod.hod.HodDashboardActivity;
 import com.example.hod.models.User;
-import com.example.hod.repository.FirestoreRepository;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.database.DataSnapshot;
+import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.ValueEventListener;
+import androidx.annotation.NonNull;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -23,7 +28,6 @@ public class LoginActivity extends AppCompatActivity {
     private Button btnLogin;
     private ProgressBar progressBar;
     private FirebaseAuth mAuth;
-    private FirestoreRepository repository;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -31,7 +35,6 @@ public class LoginActivity extends AppCompatActivity {
         setContentView(R.layout.activity_login);
 
         mAuth = FirebaseAuth.getInstance();
-        repository = new FirestoreRepository();
 
         etEmail = findViewById(R.id.etEmail);
         etPassword = findViewById(R.id.etPassword);
@@ -58,6 +61,8 @@ public class LoginActivity extends AppCompatActivity {
                     if (task.isSuccessful()) {
                         FirebaseUser user = mAuth.getCurrentUser();
                         if (user != null) {
+                            // Re-enable RTDB connection – it goes offline after signOut()
+                            FirebaseDatabase.getInstance().goOnline();
                             fetchUserRole(user.getUid());
                         }
                     } else {
@@ -69,37 +74,53 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void fetchUserRole(String uid) {
-        repository.getUser(uid).addOnSuccessListener(documentSnapshot -> {
-            progressBar.setVisibility(View.GONE);
-            if (documentSnapshot.exists()) {
-                User user = documentSnapshot.toObject(User.class);
-                if (user != null) {
-                    navigateToDashboard(user.role);
-                }
-            } else {
-                btnLogin.setEnabled(true);
-                Toast.makeText(LoginActivity.this, "User data not found in Firestore", Toast.LENGTH_SHORT).show();
-            }
-        }).addOnFailureListener(e -> {
-            progressBar.setVisibility(View.GONE);
-            btnLogin.setEnabled(true);
-            Toast.makeText(LoginActivity.this, "Error fetching user data: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        });
+        FirebaseDatabase.getInstance().getReference("users").child(uid)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        progressBar.setVisibility(View.GONE);
+                        if (snapshot.exists()) {
+                            String role = snapshot.child("role").getValue(String.class);
+                            if (role != null) {
+                                navigateToDashboard(role);
+                            } else {
+                                btnLogin.setEnabled(true);
+                                Toast.makeText(LoginActivity.this, "User role is missing in DB", Toast.LENGTH_SHORT).show();
+                            }
+                        } else {
+                            btnLogin.setEnabled(true);
+                            Toast.makeText(LoginActivity.this, "User data not found in Database", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        progressBar.setVisibility(View.GONE);
+                        btnLogin.setEnabled(true);
+                        Toast.makeText(LoginActivity.this, "Error fetching user data: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                });
     }
 
     private void navigateToDashboard(String role) {
         Intent intent;
         switch (role.toLowerCase()) {
             case "staff":
+            case "staffincharge":
+            case "staff incharge":
                 intent = new Intent(this, StaffDashboardActivity.class);
                 break;
             case "faculty":
+            case "facultyincharge":
+            case "faculty incharge":
                 intent = new Intent(this, FacultyDashboardActivity.class);
                 break;
             case "hod":
+            case "head of department":
                 intent = new Intent(this, HodDashboardActivity.class);
                 break;
             default:
+                btnLogin.setEnabled(true);
                 Toast.makeText(this, "Unknown role: " + role, Toast.LENGTH_SHORT).show();
                 return;
         }

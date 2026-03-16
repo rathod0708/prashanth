@@ -76,62 +76,57 @@ public class FirebaseRepository {
                 });
     }
 
+    /**
+     * Updates approval fields in bookings/{bookingId}.
+     *
+     * DB schema: flat fields facultyInchargeApproval (bool), hodApproval (bool).
+     * There is NO staffApproval field — staff action moves status to forwarded_to_faculty.
+     *
+     * Status transitions:
+     *   staff  + approved  → status = "forwarded_to_faculty"
+     *   staff  + rejected  → status = "rejected"
+     *   faculty + approved  → status = "forwarded_to_hod", facultyInchargeApproval = true
+     *   faculty + rejected  → status = "rejected"
+     *   hod    + approved  → status = "approved",  hodApproval = true
+     *   hod    + rejected  → status = "rejected"
+     */
     public void updateApprovalStatus(String bookingId,
                                      String role,
                                      boolean approved,
                                      String remark,
                                      Callback<Void> callback) {
-        bookingsRef.child(bookingId)
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        Booking booking = snapshot.getValue(Booking.class);
-                        if (booking == null) {
-                            callback.onComplete(new Result.Error<>(new IllegalStateException("Booking not found")));
-                            return;
-                        }
 
-                        if (remark != null) {
-                            booking.setRemark(remark);
-                        }
+        Map<String, Object> updates = new HashMap<>();
 
-                        if ("staff".equalsIgnoreCase(role)) {
-                            booking.setStaffApproval(approved);
-                        } else if ("faculty".equalsIgnoreCase(role)) {
-                            booking.setFacultyInchargeApproval(approved);
-                        } else if ("hod".equalsIgnoreCase(role)) {
-                            booking.setHodApproval(approved);
-                        }
+        if (!approved) {
+            // Any role rejecting → immediate rejected
+            updates.put("status", "rejected");
+            if (remark != null) updates.put("remark", remark);
+        } else {
+            switch (role.toLowerCase()) {
+                case "staff":
+                    // Staff has no approval field in DB – just forward
+                    updates.put("status", "forwarded_to_faculty");
+                    break;
+                case "faculty":
+                    updates.put("facultyInchargeApproval", true);
+                    updates.put("status", "forwarded_to_hod");
+                    break;
+                case "hod":
+                    updates.put("hodApproval", true);
+                    updates.put("status", "approved");
+                    break;
+            }
+            if (remark != null) updates.put("remark", remark);
+        }
 
-                        if (!approved) {
-                            booking.setStatus("rejected");
-                        } else if (booking.isStaffApproval()
-                                && booking.isFacultyInchargeApproval()
-                                && booking.isHodApproval()) {
-                            booking.setStatus("approved");
-                        }
-
-                        Map<String, Object> updates = new HashMap<>();
-                        updates.put("staffApproval", booking.isStaffApproval());
-                        updates.put("facultyInchargeApproval", booking.isFacultyInchargeApproval());
-                        updates.put("hodApproval", booking.isHodApproval());
-                        updates.put("remark", booking.getRemark());
-                        updates.put("status", booking.getStatus());
-
-                        bookingsRef.child(bookingId).updateChildren(updates, (error, ref) -> {
-                            if (error != null) {
-                                callback.onComplete(new Result.Error<>(error.toException()));
-                            } else {
-                                callback.onComplete(new Result.Success<>(null));
-                            }
-                        });
-                    }
-
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        callback.onComplete(new Result.Error<>(error.toException()));
-                    }
-                });
+        bookingsRef.child(bookingId).updateChildren(updates, (error, ref) -> {
+            if (error != null) {
+                callback.onComplete(new Result.Error<>(error.toException()));
+            } else {
+                callback.onComplete(new Result.Success<>(null));
+            }
+        });
     }
 
     // endregion
@@ -367,7 +362,7 @@ public class FirebaseRepository {
             booking.setBookingId(safeStr(snapshot, "bookingId"));
             if (booking.getBookingId() == null) booking.setBookingId(snapshot.getKey());
             booking.setBookedBy(safeStr(snapshot, "bookedBy"));
-            booking.setBookedTime(safeStr(snapshot, "bookedTime"));
+            booking.setDate(safeStr(snapshot, "date"));
             booking.setDescription(safeStr(snapshot, "description"));
             booking.setPurpose(safeStr(snapshot, "purpose"));
             booking.setSlotStart(safeStr(snapshot, "slotStart"));
@@ -375,7 +370,25 @@ public class FirebaseRepository {
             booking.setStatus(safeStr(snapshot, "status"));
             booking.setTimeSlot(safeStr(snapshot, "timeSlot"));
             booking.setRemark(safeStr(snapshot, "remark"));
-            booking.setDate(safeStr(snapshot, "date"));
+            booking.setScheduleId(safeStr(snapshot, "scheduleId"));
+            booking.setLorUpload(safeStr(snapshot, "lorUpload"));
+
+            // Boolean approval fields (Firebase stores as boolean, not nested)
+            DataSnapshot facSnap = snapshot.child("facultyInchargeApproval");
+            if (facSnap.exists()) {
+                Boolean b = facSnap.getValue(Boolean.class);
+                booking.setFacultyInchargeApproval(b != null && b);
+            }
+            DataSnapshot hodSnap = snapshot.child("hodApproval");
+            if (hodSnap.exists()) {
+                Boolean b = hodSnap.getValue(Boolean.class);
+                booking.setHodApproval(b != null && b);
+            }
+
+            // Nested bookedTime: {date: "...", time: "..."}
+            // Already handled by the Map<String,String> field via Firebase deserialization
+            // but safeParseBooking manually sets fields so we skip it here – it's cosmetic only.
+
             return booking;
         } catch (Exception e) {
             Log.e("FirebaseRepo", "safeParseBooking failed for " + snapshot.getKey() + ": " + e.getMessage());

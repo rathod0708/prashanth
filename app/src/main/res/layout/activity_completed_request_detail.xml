@@ -42,25 +42,28 @@
                     android:padding="24dp">
 
                     <TextView
+                        android:id="@+id/tvRequester"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Requester: CS21B012"
+                        android:text="Requester: "
                         android:textAppearance="?attr/textAppearanceHeadline6"
                         android:textColor="@color/text_primary"
                         android:textStyle="bold"/>
 
                     <TextView
+                        android:id="@+id/tvSpaceName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Seminar Hall"
+                        android:text=""
                         android:layout_marginTop="4dp"
                         android:textColor="@color/text_secondary"
                         android:textAppearance="?attr/textAppearanceBody2"/>
 
                     <TextView
+                        android:id="@+id/tvDateSlot"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Dec 20, 2024 | 10:00 - 11:00"
+                        android:text=""
                         android:textColor="@color/text_secondary"
                         android:textAppearance="?attr/textAppearanceBody2"/>
 
@@ -82,14 +85,57 @@
                         android:layout_marginBottom="8dp"/>
 
                     <TextView
+                        android:id="@+id/tvRemarks"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Remarks: Approved for departmental meeting."
+                        android:text=""
                         android:textColor="@color/text_secondary"
+                        android:textAppearance="?attr/textAppearanceBody2"/>
+
+                    <TextView
+                        android:id="@+id/tvBlockStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Student Status: Active"
+                        android:layout_marginTop="8dp"
+                        android:textColor="@android:color/holo_green_dark"
                         android:textAppearance="?attr/textAppearanceBody2"/>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:textColorHint="@color/white"
+                app:hintTextColor="@color/white"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/remarkBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="Remark for blocking student"
+                    android:textColor="@color/white"/>
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBlockStudent"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Block Student"
+                app:cornerRadius="30dp"
+                android:layout_marginBottom="12dp"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUnblockStudent"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Unblock Student"
+                android:visibility="gone"
+                app:cornerRadius="30dp"
+                android:layout_marginBottom="12dp"/>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnViewDocuments"
@@ -100,7 +146,7 @@
                 app:cornerRadius="30dp"
                 app:strokeColor="@color/white"
                 android:textColor="@color/white"
-                android:layout_marginBottom="16dp"/>
+                android:layout_marginBottom="12dp"/>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCancelBooking"

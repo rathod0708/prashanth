@@ -89,6 +89,8 @@
         <activity android:name="com.example.hod.staff.LorViewerActivity" />
         <activity android:name="com.example.hod.staff.ViewAdminsActivity" />
         <activity android:name="com.example.hod.staff.WorkspaceStaffInchargeActivity" />
+        <activity android:name="com.example.hod.staff.LoginActivity" />
+        <activity android:name="com.example.hod.staff.StaffProfileActivity" />
 
     </application>
 

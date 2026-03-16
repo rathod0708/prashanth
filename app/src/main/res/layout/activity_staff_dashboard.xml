@@ -50,8 +50,11 @@
                 </LinearLayout>
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/btnProfile"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
+                    android:clickable="true"
+                    android:focusable="true"
                     app:cardCornerRadius="24dp"
                     app:cardBackgroundColor="@android:color/transparent"
                     app:strokeWidth="0dp"

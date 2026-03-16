@@ -6,6 +6,7 @@ import android.view.View;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.material.card.MaterialCardView;
 import androidx.cardview.widget.CardView;
 
 import com.example.campus_space_scheduler.R;
@@ -34,6 +35,13 @@ public class StaffDashboardActivity extends AppCompatActivity {
         CardView btnLabDetails = findViewById(R.id.btnLabDetails);
         CardView btnLabAdmins = findViewById(R.id.btnLabAdmins);
         View btnBookResource = findViewById(R.id.btnBookResource);
+
+        // Profile icon – top-right of header
+        MaterialCardView btnProfile = findViewById(R.id.btnProfile);
+        if (btnProfile != null) {
+            btnProfile.setOnClickListener(v ->
+                    startActivity(new Intent(StaffDashboardActivity.this, StaffProfileActivity.class)));
+        }
 
         String currentLabId = getIntent().getStringExtra("labId");
         final String labIdToPass;
