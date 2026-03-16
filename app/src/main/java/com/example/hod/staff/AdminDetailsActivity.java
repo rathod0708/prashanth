@@ -18,12 +18,49 @@ public class AdminDetailsActivity extends AppCompatActivity {
         TextView tvRoll = findViewById(R.id.tvRoll);
         TextView tvPhone = findViewById(R.id.tvPhone);
         TextView tvEmail = findViewById(R.id.tvEmail);
+        android.view.View btnRemove = findViewById(R.id.btnRemoveAdmin);
 
         if (getIntent() != null) {
-            tvName.setText("Name: " + getIntent().getStringExtra("name"));
-            tvRoll.setText("Roll No: " + getIntent().getStringExtra("roll"));
-            tvPhone.setText("Phone: " + getIntent().getStringExtra("phone"));
-            tvEmail.setText("Email: " + getIntent().getStringExtra("email"));
+            String name = getIntent().getStringExtra("name");
+            String roll = getIntent().getStringExtra("roll");
+            String phone = getIntent().getStringExtra("phone");
+            String email = getIntent().getStringExtra("email");
+            String uid = getIntent().getStringExtra("uid");
+            String spaceId = getIntent().getStringExtra("spaceId");
+
+            tvName.setText(name);
+            tvRoll.setText(roll);
+            tvPhone.setText(phone);
+            tvEmail.setText(email);
+
+            btnRemove.setOnClickListener(v -> {
+                if (uid == null || spaceId == null) return;
+                
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setTitle("Remove Lab Admin?")
+                        .setMessage("Are you sure you want to remove " + name + " as Lab Admin? This will also regenerate the weekly schedule.")
+                        .setPositiveButton("Remove", (dialog, which) -> {
+                            com.example.hod.repository.FirebaseRepository repo = new com.example.hod.repository.FirebaseRepository();
+                            // First get space details to resolve labName for the repository call
+                            repo.getSpaceDetails(spaceId, res -> {
+                                if (res instanceof com.example.hod.utils.Result.Success) {
+                                    com.example.hod.models.Space space = ((com.example.hod.utils.Result.Success<com.example.hod.models.Space>) res).data;
+                                    String labName = (space != null) ? space.getRoomName() : "Unknown";
+                                    
+                                    repo.removeFromLabAdmin(uid, labName, spaceId, removeRes -> {
+                                        if (removeRes instanceof com.example.hod.utils.Result.Success) {
+                                            android.widget.Toast.makeText(this, "Admin removed successfully", android.widget.Toast.LENGTH_SHORT).show();
+                                            finish();
+                                        } else {
+                                            android.widget.Toast.makeText(this, "Failed to remove admin", android.widget.Toast.LENGTH_SHORT).show();
+                                        }
+                                    });
+                                }
+                            });
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            });
         }
     }
 }

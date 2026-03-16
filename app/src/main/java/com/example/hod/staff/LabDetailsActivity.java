@@ -57,37 +57,72 @@ public class LabDetailsActivity extends AppCompatActivity {
             if (result instanceof Result.Success) {
                 Space space = ((Result.Success<Space>) result).data;
                 if (space != null) {
+                    currentSpace = space;
                     android.util.Log.d("LabDetails", "Fetched name from spaces/: " + space.getRoomName());
                     tvLabName.setText(space.getRoomName() != null ? space.getRoomName() : "Unknown");
+                    
+                    // Now check labDetails node
+                    fetchOrInitializeLabDetails(space.getRoomName());
                 }
             }
         });
+    }
 
-        // Fetch other details from new labDetails node
+    private void fetchOrInitializeLabDetails(String roomName) {
         com.google.firebase.database.FirebaseDatabase.getInstance()
                 .getReference("labDetails")
                 .child(labId)
                 .addListenerForSingleValueEvent(new com.google.firebase.database.ValueEventListener() {
                     @Override
                     public void onDataChange(@androidx.annotation.NonNull com.google.firebase.database.DataSnapshot snapshot) {
-                        android.util.Log.d("LabDetails", "Fetch from labDetails/ exists: " + snapshot.exists());
                         if (snapshot.exists()) {
                             com.example.hod.models.LabDetail detail = snapshot.getValue(com.example.hod.models.LabDetail.class);
                             if (detail != null) {
-                                computersDir.setValue(detail.getComputerCount());
-                                studentsDir.setValue(detail.getStudentCapacity());
-                                adminsDir.setValue(detail.getLabAdminsCount());
-                                addressDir.setValue(detail.getAddress());
+                                populateUI(detail);
+                            }
+                        } else {
+                            // Automatically create default data
+                            com.example.hod.models.LabDetail defaults = getDefaultLabDetail(roomName);
+                            if (defaults != null) {
+                                com.google.firebase.database.FirebaseDatabase.getInstance()
+                                        .getReference("labDetails")
+                                        .child(labId)
+                                        .setValue(defaults)
+                                        .addOnSuccessListener(aVoid -> {
+                                            android.util.Log.d("LabDetails", "Default data created for " + roomName);
+                                            populateUI(defaults);
+                                        });
                             }
                         }
                     }
 
                     @Override
                     public void onCancelled(@androidx.annotation.NonNull com.google.firebase.database.DatabaseError error) {
-                        android.util.Log.e("LabDetails", "Fetch cancelled: " + error.getMessage());
                         Toast.makeText(LabDetailsActivity.this, "Failed to load lab details", Toast.LENGTH_SHORT).show();
                     }
                 });
+    }
+
+    private void populateUI(com.example.hod.models.LabDetail detail) {
+        computersDir.setValue(detail.getComputerCount());
+        studentsDir.setValue(detail.getStudentCapacity());
+        adminsDir.setValue(detail.getLabAdminsCount());
+        addressDir.setValue(detail.getAddress());
+    }
+
+    private com.example.hod.models.LabDetail getDefaultLabDetail(String roomName) {
+        if (roomName == null) return null;
+        String name = roomName.toUpperCase();
+        if (name.contains("SSL")) {
+            return new com.example.hod.models.LabDetail("40", "60", "2", "CSE Block First Floor");
+        } else if (name.contains("NSL")) {
+            return new com.example.hod.models.LabDetail("35", "50", "2", "CSE Block First Floor");
+        } else if (name.contains("BDL")) {
+            return new com.example.hod.models.LabDetail("45", "65", "3", "CSE Block Ground Floor");
+        } else if (name.contains("BCL")) {
+            return new com.example.hod.models.LabDetail("30", "45", "2", "CSE Block Ground Floor");
+        }
+        return new com.example.hod.models.LabDetail("0", "0", "0", "Unknown");
     }
 
     private class DetailItem {

@@ -86,6 +86,8 @@ public class ViewAdminsActivity extends AppCompatActivity {
             intent.putExtra("roll", admin.rollNo);
             intent.putExtra("phone", admin.phoneNumber != null ? admin.phoneNumber : "N/A");
             intent.putExtra("email", admin.emailId);
+            intent.putExtra("uid", admin.uid);
+            intent.putExtra("spaceId", labId);
             startActivity(intent);
         });
 

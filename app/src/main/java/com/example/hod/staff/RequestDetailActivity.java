@@ -16,77 +16,130 @@ import com.example.hod.models.Booking;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 
+import com.example.hod.models.User;
+import com.example.hod.repository.FirebaseRepository;
+import com.example.hod.utils.Result;
+
 public class RequestDetailActivity extends AppCompatActivity {
 
-    private DatabaseReference mDatabase;
+    private FirebaseRepository repo;
+    private Booking booking;
+
+    private TextView tvUsername, tvLabName, tvDateTime, tvReason, tvLorLink;
+    private EditText remarkBox;
+    private Button btnApprove, btnReject, btnForward;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_request_detail);
 
-        TextView usernameTextView = findViewById(R.id.usernameTextView);
-        TextView timeSlotTextView = findViewById(R.id.timeSlotTextView);
-        EditText remarkBox = findViewById(R.id.remarkBox);
-        Button btnApprove = findViewById(R.id.btnApprove);
-        Button btnReject = findViewById(R.id.btnReject);
-        Button btnForward = findViewById(R.id.btnForward);
+        repo = new FirebaseRepository();
+        booking = (Booking) getIntent().getSerializableExtra("booking");
 
-        mDatabase = FirebaseDatabase.getInstance().getReference();
+        // UI Initialization
+        tvUsername = findViewById(R.id.tvUsername);
+        tvLabName = findViewById(R.id.tvLabName);
+        tvDateTime = findViewById(R.id.tvDateTime);
+        tvReason = findViewById(R.id.tvReason);
+        tvLorLink = findViewById(R.id.tvLorLink);
+        remarkBox = findViewById(R.id.remarkBox);
 
-        Booking booking = (Booking) getIntent().getSerializableExtra("booking");
+        btnApprove = findViewById(R.id.btnApprove);
+        btnReject = findViewById(R.id.btnReject);
+        btnForward = findViewById(R.id.btnForward);
 
-        if (booking != null) {
-            usernameTextView.setText("User: " + booking.getBookedBy());
-            timeSlotTextView.setText("Slot: " + booking.getTimeSlot());
+        if (booking == null) {
+            Toast.makeText(this, "Error: No booking data", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
         }
 
-        btnReject.setEnabled(false);
-        btnForward.setEnabled(false);
+        loadDynamicData();
+        setupClickListeners();
+    }
 
-        remarkBox.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+    private void loadDynamicData() {
+        // 1. Basic booking info
+        tvDateTime.setText(booking.getDate() + " | " + booking.getTimeSlot());
+        tvReason.setText(booking.getPurpose() != null ? booking.getPurpose() : "No reason provided");
+        
+        String lor = booking.getLorUpload();
+        tvLorLink.setText((lor != null && !lor.isEmpty()) ? lor : "No LOR Link");
 
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                boolean hasText = !s.toString().trim().isEmpty();
-                btnReject.setEnabled(hasText);
-                btnForward.setEnabled(hasText);
-            }
+        // 2. Fetch User Name
+        if (booking.getBookedBy() != null) {
+            repo.getUserDetails(booking.getBookedBy(), result -> {
+                if (result instanceof Result.Success) {
+                    User u = ((Result.Success<User>) result).data;
+                    if (u != null && u.name != null) {
+                        tvUsername.setText("User: " + u.name);
+                    } else {
+                        tvUsername.setText("User: " + booking.getBookedBy());
+                    }
+                }
+            });
+        }
 
-            @Override
-            public void afterTextChanged(Editable s) {}
-        });
+        // 3. Fetch Lab Name (Chain: scheduleId -> spaceId -> spaces)
+        if (booking.getScheduleId() != null) {
+            repo.getSpaceIdFromSchedule(booking.getScheduleId(), result -> {
+                if (result instanceof Result.Success) {
+                    String spaceId = ((Result.Success<String>) result).data;
+                    if (spaceId != null) {
+                        repo.getSpaceDetails(spaceId, spaceResult -> {
+                            if (spaceResult instanceof Result.Success) {
+                                com.example.hod.models.Space space = ((Result.Success<com.example.hod.models.Space>) spaceResult).data;
+                                if (space != null && space.getRoomName() != null) {
+                                    tvLabName.setText("Lab: " + space.getRoomName());
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    }
 
+    private void setupClickListeners() {
         btnApprove.setOnClickListener(v -> {
-            if (booking != null) {
-                mDatabase.child("bookings").child(booking.getBookingId()).child("status").setValue("approved");
-                Toast.makeText(RequestDetailActivity.this, "Request Approved", Toast.LENGTH_SHORT).show();
-                finish();
-            }
+            updateStatus("approved", "approved", false);
         });
 
         btnReject.setOnClickListener(v -> {
-            if (booking != null) {
-                mDatabase.child("bookings").child(booking.getBookingId()).child("status").setValue("rejected");
-                Toast.makeText(RequestDetailActivity.this, "Request Rejected", Toast.LENGTH_SHORT).show();
-                finish();
-            }
+            updateStatus("rejected", "rejected", true);
         });
 
         btnForward.setOnClickListener(v -> {
-            if (booking != null) {
-                mDatabase.child("bookings").child(booking.getBookingId()).child("status").setValue("forwarded");
-                Toast.makeText(RequestDetailActivity.this, "Request Forwarded to HOD", Toast.LENGTH_SHORT).show();
-                finish();
-            }
+            updateStatus("forwarded", "forwarded to faculty", true);
         });
+    }
 
-        Button btnViewLor = findViewById(R.id.btnViewLor);
-        btnViewLor.setOnClickListener(v -> {
-            Intent intent = new Intent(RequestDetailActivity.this, LorViewerActivity.class);
-            startActivity(intent);
-        });
+    private void updateStatus(String statusValue, String toastMsg, boolean requireRemarks) {
+        String remarks = remarkBox.getText().toString().trim();
+        
+        if (requireRemarks && remarks.isEmpty()) {
+            remarkBox.setError("Remarks are mandatory for this action");
+            Toast.makeText(this, "Please provide remarks", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Using updateApprovalStatus logic if applicable, or direct setValue for now
+        // Based on existing code, it was using child("status").setValue
+        FirebaseDatabase.getInstance().getReference("bookings")
+                .child(booking.getBookingId())
+                .child("status").setValue(statusValue)
+                .addOnSuccessListener(aVoid -> {
+                    if (!remarks.isEmpty()) {
+                        FirebaseDatabase.getInstance().getReference("bookings")
+                                .child(booking.getBookingId())
+                                .child("remark").setValue(remarks);
+                    }
+                    Toast.makeText(this, "Request " + toastMsg, Toast.LENGTH_SHORT).show();
+                    finish();
+                })
+                .addOnFailureListener(e -> {
+                    Toast.makeText(this, "Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                });
     }
 }

@@ -40,35 +40,36 @@
                     android:background="@drawable/glass_blue_bg"
                     android:padding="24dp">
                     <TextView
-                        android:id="@+id/usernameTextView"
+                        android:id="@+id/tvUsername"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Requester: CS21B034"
+                        android:text="User: —"
                         android:textAppearance="?attr/textAppearanceHeadline6"
                         android:textColor="@color/text_primary"
                         android:textStyle="bold"/>
                     <TextView
+                        android:id="@+id/tvLabName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Computer Networks Lab"
+                        android:text="Lab: Loading..."
                         android:textAppearance="?attr/textAppearanceBody1"
                         android:textColor="@color/text_secondary"
                         android:layout_marginTop="4dp"/>
                     <TextView
-                        android:id="@+id/timeSlotTextView"
+                        android:id="@+id/tvDateTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Dec 24, 2024 | 14:00 - 16:00"
+                        android:text="Date | Slot"
                         android:textAppearance="?attr/textAppearanceBody2"
                         android:textColor="@color/text_secondary"/>
-
+ 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:background="#1A000000"
                         android:layout_marginTop="16dp"
                         android:layout_marginBottom="16dp"/>
-
+ 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -78,30 +79,53 @@
                         android:textAllCaps="true"
                         android:textStyle="bold"/>
                     <TextView
+                        android:id="@+id/tvReason"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Academic project requirement for networking experiments."
+                        android:text="—"
                         android:textAppearance="?attr/textAppearanceBody1"
                         android:textColor="@color/text_primary"
                         android:layout_marginTop="4dp"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnViewLor"
+ 
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
-                android:layout_height="60dp"
-                android:text="View Documents"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                app:cornerRadius="30dp"
-                app:strokeColor="@color/white"
-                android:textColor="@color/white"
-                android:layout_marginBottom="24dp"/>
-
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="28dp"
+                app:cardBackgroundColor="#1AFFFFFF"
+                app:strokeWidth="1dp"
+                app:strokeColor="#40FFFFFF"
+                android:layout_marginBottom="24dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="LOR Document"
+                        android:textAppearance="?attr/textAppearanceCaption"
+                        android:textColor="@color/white"
+                        android:textAllCaps="true"
+                        android:textStyle="bold"/>
+                    <TextView
+                        android:id="@+id/tvLorLink"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Loading link..."
+                        android:textColor="#BBDEFB"
+                        android:textAppearance="?attr/textAppearanceBody1"
+                        android:layout_marginTop="4dp"
+                        android:autoLink="all"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+ 
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Remarks (optional)"
+                android:hint="Remarks"
                 android:textColorHint="@color/white"
                 app:hintTextColor="@color/white"
                 app:boxStrokeColor="@color/white"
@@ -114,7 +138,7 @@
                     android:lines="3"
                     android:gravity="top"/>
             </com.google.android.material.textfield.TextInputLayout>
-
+ 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -136,10 +160,9 @@
                     android:layout_weight="1"
                     android:layout_height="60dp"
                     android:text="Reject"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     app:cornerRadius="30dp"
-                    app:strokeColor="@color/status_booked"
-                    android:textColor="@color/status_booked"
+                    android:backgroundTint="#EF4444"
+                    android:textColor="@android:color/white"
                     android:layout_marginStart="8dp"/>
             </LinearLayout>
 
