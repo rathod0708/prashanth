@@ -92,25 +92,32 @@ public class AdminScheduleActivity extends AppCompatActivity {
         loadWeeklyTemplate(dayOfWeek);
     }
 
+    private java.util.Set<String> generatedDays = new java.util.HashSet<>();
+
     private void loadWeeklyTemplate(String dayOfWeek) {
         Log.d("LabAdminSchedule", "loadWeeklyTemplate: labName=" + labName + " day=" + dayOfWeek);
         repo.getLabAdminWeeklySchedule(labName, dayOfWeek, result -> {
             if (result instanceof Result.Success) {
                 List<Map<String, String>> slots = ((Result.Success<List<Map<String, String>>>) result).data;
                 if (slots == null || slots.isEmpty()) {
-                    Log.d("LabAdminSchedule", "No slots found. Attempting one-time generation for " + labName);
-                    Toast.makeText(this, "Generating schedule for " + labName + ". Please wait.", Toast.LENGTH_LONG).show();
-                    repo.generateWeeklySchedule(labName, spaceId, regenResult -> {
-                        if (regenResult instanceof Result.Success) {
-                            Log.d("LabAdminSchedule", "Regeneration complete. Retrying schedule fetch.");
-                            // If regeneration was successful, try fetching the schedule again
-                            loadWeeklyTemplate(dayOfWeek);
-                        } else {
-                            Log.e("LabAdminSchedule", "Regeneration failed: " + ((Result.Error) regenResult).exception.getMessage());
-                            Toast.makeText(this, "Failed to generate schedule. No admins assigned or an error occurred.", Toast.LENGTH_SHORT).show();
-                            adapter.updateData(new ArrayList<>()); // Clear existing data
-                        }
-                    });
+                    if (!generatedDays.contains(dayOfWeek)) {
+                        generatedDays.add(dayOfWeek);
+                        Log.d("LabAdminSchedule", "No slots found. Attempting one-time generation for " + labName + " " + dayOfWeek);
+                        Toast.makeText(this, "Generating schedule for " + labName + ". Please wait.", Toast.LENGTH_LONG).show();
+                        repo.generateWeeklySchedule(labName, spaceId, regenResult -> {
+                            if (regenResult instanceof Result.Success) {
+                                Log.d("LabAdminSchedule", "Regeneration complete. Retrying schedule fetch.");
+                                loadWeeklyTemplate(dayOfWeek);
+                            } else {
+                                Log.e("LabAdminSchedule", "Regeneration failed");
+                                Toast.makeText(this, "Failed to generate schedule. No admins assigned.", Toast.LENGTH_SHORT).show();
+                                adapter.updateData(new ArrayList<>());
+                            }
+                        });
+                    } else {
+                        Log.d("LabAdminSchedule", "Already attempted generation for " + dayOfWeek + ". Remaining empty.");
+                        adapter.updateData(new ArrayList<>());
+                    }
                 } else {
                     Log.d("LabAdminSchedule", "Found " + slots.size() + " slots");
                     adapter.updateData(slots);
@@ -118,7 +125,7 @@ public class AdminScheduleActivity extends AppCompatActivity {
             } else {
                 Log.e("LabAdminSchedule", "Failed to load schedule template: " + ((Result.Error) result).exception.getMessage());
                 Toast.makeText(this, "Error loading schedule.", Toast.LENGTH_SHORT).show();
-                adapter.updateData(new ArrayList<>()); // Clear existing data on error
+                adapter.updateData(new ArrayList<>());
             }
         });
     }

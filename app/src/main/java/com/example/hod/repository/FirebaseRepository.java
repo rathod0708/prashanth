@@ -606,20 +606,25 @@ public class FirebaseRepository {
                         List<com.example.hod.models.LabAdminDetail> admins = new ArrayList<>();
                         for (DataSnapshot child : snapshot.getChildren()) {
                             com.example.hod.models.LabAdminDetail admin = child.getValue(com.example.hod.models.LabAdminDetail.class);
-                            if (admin != null && spaceId.equals(admin.spaceId)) {
-                                admins.add(admin);
+                            if (admin != null) {
+                                boolean isMatch = spaceId.equals(admin.spaceId);
+                                if (!isMatch && admin.spaceId == null && labName.equalsIgnoreCase(admin.labName)) {
+                                    child.getRef().child("spaceId").setValue(spaceId);
+                                    isMatch = true;
+                                }
+                                if (isMatch) admins.add(admin);
                             }
                         }
 
-                        Log.d("FirebaseRepo", "generateWeeklySchedule: found " + admins.size() + " admins for spaceId=" + spaceId);
-
                         if (admins.isEmpty()) {
-                            Log.d("FirebaseRepo", "No admins found. Clearing schedule node for " + labName);
-                            // Clear schedule if no admins left
+                            Log.d("FirebaseRepo", "generateWeeklySchedule Result: No admins found for " + labName);
+                            // Clear schedule node
                             FirebaseDatabase.getInstance().getReference("labAdminWeeklySchedule").child(labName).removeValue()
-                                    .addOnCompleteListener(t -> callback.onComplete(new Result.Success<>(null)));
+                                    .addOnCompleteListener(t -> callback.onComplete(new Result.Error<>(new Exception("No admins assigned to this lab. Cannot generate schedule."))));
                             return;
                         }
+
+                        Log.d("FirebaseRepo", "generateWeeklySchedule Result: found " + admins.size() + " matches. Generating...");
 
                         // 2. Sort stable by UID
                         Collections.sort(admins, (a1, a2) -> a1.uid.compareTo(a2.uid));
