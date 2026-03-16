@@ -31,5 +31,8 @@ public class HodDashboardActivity extends AppCompatActivity {
 
         btnHistory.setOnClickListener(v ->
                 startActivity(new Intent(this, HodApprovalHistoryActivity.class)));
+
+        findViewById(R.id.btnProfile).setOnClickListener(v ->
+                startActivity(new Intent(this, HodProfileActivity.class)));
     }
 }

@@ -81,6 +81,8 @@ public class RequestAdapter extends RecyclerView.Adapter<RequestAdapter.RequestV
             Intent intent;
             if ("pending".equalsIgnoreCase(mode)) {
                 intent = new Intent(context, RequestDetailActivity.class);
+            } else if ("escalated".equalsIgnoreCase(mode)) {
+                intent = new Intent(context, com.example.hod.hod.HodRequestDetailActivity.class);
             } else {
                 intent = new Intent(context, StaffCompletedRequestDetailActivity.class);
             }

@@ -72,6 +72,7 @@
         <activity android:name="com.example.hod.hod.HodViewScheduleHomeActivity" />
         <activity android:name="com.example.hod.hod.HodEscalatedRequestsActivity" />
         <activity android:name="com.example.hod.hod.CompletedRequestDetailActivity" />
+        <activity android:name="com.example.hod.hod.HodProfileActivity" />
 
         <activity android:name="com.example.hod.staff.StaffDashboardActivity" />
         <activity android:name="com.example.hod.staff.LabDetailsActivity" />

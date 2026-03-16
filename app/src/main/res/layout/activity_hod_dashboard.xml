@@ -48,12 +48,15 @@
                 </LinearLayout>
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/btnProfile"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     app:cardCornerRadius="24dp"
                     app:cardBackgroundColor="@android:color/transparent"
                     app:strokeWidth="0dp"
-                    app:cardElevation="0dp">
+                    app:cardElevation="0dp"
+                    android:clickable="true"
+                    android:focusable="true">
                     <ImageView
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
