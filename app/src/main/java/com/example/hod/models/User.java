@@ -42,6 +42,7 @@ public class User {
             case "faculty":
             case "facultyincharge": return "Faculty Incharge";
             case "hod": return "Head of Department";
+            case "labadmin": return "Lab Admin";
             default: return role;
         }
     }

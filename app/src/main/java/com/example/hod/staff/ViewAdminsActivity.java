@@ -3,49 +3,92 @@ package com.example.hod.staff;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.campus_space_scheduler.R;
+import com.example.hod.models.User;
+import com.example.hod.repository.FirebaseRepository;
+import com.example.hod.utils.Result;
+
+import java.util.List;
 
 public class ViewAdminsActivity extends AppCompatActivity {
+
+    private String labId;
+    private LinearLayout adminsContainer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_view_admins);
 
-        View admin1 = findViewById(R.id.admin1);
-        View admin2 = findViewById(R.id.admin2);
+        labId = getIntent().getStringExtra("labId");
+        if (labId == null || labId.isEmpty()) {
+            Toast.makeText(this, "Error: missing Lab ID", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
-        // ADMIN 1
-        if (admin1 != null) {
-            admin1.setOnClickListener(v -> {
-                Intent intent = new Intent(
-                        ViewAdminsActivity.this,
-                        AdminDetailsActivity.class
-                );
-                intent.putExtra("name", "Ramesh Kumar");
-                intent.putExtra("roll", "LABADM001");
-                intent.putExtra("phone", "9876543210");
-                intent.putExtra("email", "ramesh@nitc.ac.in");
+        adminsContainer = findViewById(R.id.adminsContainer);
+        View btnAddAdmin = findViewById(R.id.btnAddAdmin);
+
+        if (btnAddAdmin != null) {
+            btnAddAdmin.setOnClickListener(v -> {
+                Intent intent = new Intent(this, AddLabAdminActivity.class);
+                intent.putExtra("labId", labId);
                 startActivity(intent);
             });
         }
 
-        // ADMIN 2
-        if (admin2 != null) {
-            admin2.setOnClickListener(v -> {
-                Intent intent = new Intent(
-                        ViewAdminsActivity.this,
-                        AdminDetailsActivity.class
-                );
-                intent.putExtra("name", "Suresh Naik");
-                intent.putExtra("roll", "LABADM002");
-                intent.putExtra("phone", "9123456789");
-                intent.putExtra("email", "suresh@nitc.ac.in");
-                startActivity(intent);
-            });
-        }
+        loadAdmins();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadAdmins();
+    }
+
+    private void loadAdmins() {
+        if (adminsContainer == null) return;
+        adminsContainer.removeAllViews();
+
+        FirebaseRepository repo = new FirebaseRepository();
+        repo.getLabAdmins(labId, result -> {
+            if (result instanceof Result.Success) {
+                List<User> admins = ((Result.Success<List<User>>) result).data;
+                if (admins != null) {
+                    for (User admin : admins) {
+                        addAdminCard(admin);
+                    }
+                }
+            } else {
+                Toast.makeText(this, "Failed to load admins", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void addAdminCard(User admin) {
+        View card = getLayoutInflater().inflate(R.layout.item_admin_card, adminsContainer, false);
+        TextView tvName = card.findViewById(R.id.tvAdminName);
+        TextView tvRoll = card.findViewById(R.id.tvAdminRoll);
+
+        tvName.setText(admin.name);
+        tvRoll.setText(admin.rollNo);
+
+        card.setOnClickListener(v -> {
+            Intent intent = new Intent(this, AdminDetailsActivity.class);
+            intent.putExtra("name", admin.name);
+            intent.putExtra("roll", admin.rollNo);
+            intent.putExtra("phone", admin.phoneNumber != null ? admin.phoneNumber : "N/A");
+            intent.putExtra("email", admin.emailId);
+            startActivity(intent);
+        });
+
+        adminsContainer.addView(card);
     }
 }

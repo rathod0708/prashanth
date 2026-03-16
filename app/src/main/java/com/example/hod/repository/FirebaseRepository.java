@@ -7,6 +7,7 @@ import android.util.Log;
 import com.example.hod.firebase.FirebaseClient;
 import com.example.hod.models.Booking;
 import com.example.hod.models.Space;
+import com.example.hod.models.User;
 import com.example.hod.utils.Result;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.DataSnapshot;
@@ -28,12 +29,14 @@ public class FirebaseRepository {
     private final DatabaseReference bookingsRef;
     private final DatabaseReference schedulesRef;
     private final DatabaseReference spacesRef;
+    private final DatabaseReference usersRef;
 
     public FirebaseRepository() {
         FirebaseClient client = FirebaseClient.getInstance();
         bookingsRef = client.bookingsRef();
         schedulesRef = client.schedulesRef();
         spacesRef = client.spacesRef();
+        usersRef = client.usersRef();
     }
 
     // region Bookings
@@ -416,6 +419,81 @@ public class FirebaseRepository {
     }
 
     // endregion
+
+    public void getLabAdmins(String spaceId, Callback<List<User>> callback) {
+        usersRef.orderByChild("role").equalTo("labAdmin")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        List<User> list = new ArrayList<>();
+                        for (DataSnapshot child : snapshot.getChildren()) {
+                            User u = child.getValue(User.class);
+                            if (u != null && spaceId.equals(u.inchargeToSpace)) {
+                                u.uid = child.getKey();
+                                list.add(u);
+                            }
+                        }
+                        callback.onComplete(new Result.Success<>(list));
+                    }
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        callback.onComplete(new Result.Error<>(error.toException()));
+                    }
+                });
+    }
+
+    public void searchUser(String name, String rollNo, Callback<User> callback) {
+        usersRef.orderByChild("rollNo").equalTo(rollNo)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        for (DataSnapshot child : snapshot.getChildren()) {
+                            User u = child.getValue(User.class);
+                            if (u != null && name.equalsIgnoreCase(u.name)) {
+                                u.uid = child.getKey();
+                                callback.onComplete(new Result.Success<>(u));
+                                return;
+                            }
+                        }
+                        callback.onComplete(new Result.Success<>(null));
+                    }
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        callback.onComplete(new Result.Error<>(error.toException()));
+                    }
+                });
+    }
+
+    public void updateToLabAdmin(String uid, String spaceId, Callback<Void> callback) {
+        if (uid == null) {
+            callback.onComplete(new Result.Error<>(new Exception("UID is null")));
+            return;
+        }
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("role", "labAdmin");
+        updates.put("inchargeToSpace", spaceId);
+        
+        Log.d("FirebaseRepo", "Updating user " + uid + " to labAdmin for space " + spaceId);
+        
+        usersRef.child(uid).updateChildren(updates).addOnCompleteListener(task -> {
+            if (task.isSuccessful()) {
+                Log.d("FirebaseRepo", "User update successful");
+                callback.onComplete(new Result.Success<>(null));
+            } else {
+                Log.e("FirebaseRepo", "User update failed: " + task.getException().getMessage());
+                callback.onComplete(new Result.Error<>(task.getException()));
+            }
+        });
+    }
+
+    public void assignLabAdminToSlot(String spaceId, String date, String slotKey, String adminId, Callback<Void> callback) {
+        String scheduleId = spaceId + "_" + date;
+        schedulesRef.child(scheduleId).child("slots").child(slotKey).child("labAdminId").setValue(adminId)
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) callback.onComplete(new Result.Success<>(null));
+                    else callback.onComplete(new Result.Error<>(task.getException()));
+                });
+    }
 
     private Booking safeParseBooking(DataSnapshot snapshot) {
         try {
