@@ -69,24 +69,11 @@
                     android:background="@drawable/glass_blue_bg"
                     android:padding="24dp">
 
-                    <TextView
-                        android:id="@+id/tvSlot1"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:id="@+id/slotsContainer"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="10:00 – 11:00 : Booked"
-                        android:textAppearance="?attr/textAppearanceBody1"
-                        android:textColor="@color/status_booked"
-                        android:textStyle="bold"/>
-
-                    <TextView
-                        android:id="@+id/tvSlot2"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="11:00 – 12:00 : Available"
-                        android:textAppearance="?attr/textAppearanceBody1"
-                        android:textColor="@color/status_available"
-                        android:textStyle="bold"
-                        android:layout_marginTop="12dp"/>
+                        android:orientation="vertical"/>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

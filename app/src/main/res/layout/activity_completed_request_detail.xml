@@ -51,21 +51,41 @@
                         android:textStyle="bold"/>
 
                     <TextView
-                        android:id="@+id/tvSpaceName"
+                        android:id="@+id/tvPurpose"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text=""
+                        android:text="Purpose: "
                         android:layout_marginTop="4dp"
                         android:textColor="@color/text_secondary"
                         android:textAppearance="?attr/textAppearanceBody2"/>
 
                     <TextView
-                        android:id="@+id/tvDateSlot"
+                        android:id="@+id/tvSlotUsage"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text=""
+                        android:text="Slot &amp; Usage: "
+                        android:layout_marginTop="4dp"
                         android:textColor="@color/text_secondary"
                         android:textAppearance="?attr/textAppearanceBody2"/>
+
+                    <TextView
+                        android:id="@+id/tvBookingDate"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Booking Date: "
+                        android:layout_marginTop="4dp"
+                        android:textColor="@color/text_secondary"
+                        android:textAppearance="?attr/textAppearanceBody2"/>
+
+                    <TextView
+                        android:id="@+id/tvBlockStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Student Status: Active"
+                        android:layout_marginTop="8dp"
+                        android:textColor="@android:color/holo_green_dark"
+                        android:textAppearance="?attr/textAppearanceBody2"
+                        android:visibility="gone"/>
 
                     <View
                         android:layout_width="match_parent"
@@ -88,54 +108,13 @@
                         android:id="@+id/tvRemarks"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text=""
+                        android:text="Remark: "
                         android:textColor="@color/text_secondary"
-                        android:textAppearance="?attr/textAppearanceBody2"/>
-
-                    <TextView
-                        android:id="@+id/tvBlockStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Student Status: Active"
-                        android:layout_marginTop="8dp"
-                        android:textColor="@android:color/holo_green_dark"
-                        android:textAppearance="?attr/textAppearanceBody2"/>
+                        android:textAppearance="?attr/textAppearanceBody2"
+                        android:visibility="gone"/>
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:textColorHint="@color/white"
-                app:hintTextColor="@color/white"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/remarkBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="Remark for blocking student"
-                    android:textColor="@color/white"/>
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnBlockStudent"
-                android:layout_width="match_parent"
-                android:layout_height="60dp"
-                android:text="Block Student"
-                app:cornerRadius="30dp"
-                android:layout_marginBottom="12dp"/>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnUnblockStudent"
-                android:layout_width="match_parent"
-                android:layout_height="60dp"
-                android:text="Unblock Student"
-                android:visibility="gone"
-                app:cornerRadius="30dp"
-                android:layout_marginBottom="12dp"/>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnViewDocuments"
@@ -157,7 +136,17 @@
                 app:cornerRadius="30dp"
                 app:strokeColor="@color/status_booked"
                 android:textColor="@color/status_booked"
+                android:layout_marginBottom="12dp"
                 android:visibility="visible" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnBlockStudent"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Block Student"
+                app:cornerRadius="30dp"
+                android:layout_marginBottom="12dp"
+                android:visibility="gone"/>
 
         </LinearLayout>
     </ScrollView>

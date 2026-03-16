@@ -1,7 +1,12 @@
 package com.example.hod.staff;
 
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
 import android.widget.CalendarView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -21,6 +26,8 @@ import java.util.Locale;
 public class ViewScheduleActivity extends AppCompatActivity {
 
     private String labId;
+    private LinearLayout slotsContainer;
+    private TextView tvSelectedDate;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,9 +35,8 @@ public class ViewScheduleActivity extends AppCompatActivity {
         setContentView(R.layout.activity_view_schedule);
 
         CalendarView calendarView = findViewById(R.id.calendarView);
-        TextView tvSelectedDate = findViewById(R.id.tvSelectedDate);
-        TextView tvSlot1 = findViewById(R.id.tvSlot1);
-        TextView tvSlot2 = findViewById(R.id.tvSlot2);
+        tvSelectedDate = findViewById(R.id.tvSelectedDate);
+        slotsContainer = findViewById(R.id.slotsContainer);
 
         labId = getIntent().getStringExtra("labId");
         if (labId == null || labId.isEmpty()) {
@@ -40,50 +46,43 @@ public class ViewScheduleActivity extends AppCompatActivity {
         }
 
         calendarView.setOnDateChangeListener((view, year, month, dayOfMonth) -> {
-            String dateStr = dayOfMonth + "/" + (month + 1) + "/" + year;
-            tvSelectedDate.setText("Schedule for: " + dateStr);
-
             Calendar cal = Calendar.getInstance();
             cal.set(year, month, dayOfMonth);
-            String dateFormatted = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(cal.getTime());
+            
+            String displayDate = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(cal.getTime());
+            tvSelectedDate.setText("Schedule for: " + displayDate);
 
-            fetchScheduleForDate(dateFormatted, tvSlot1, tvSlot2);
+            String dateFormatted = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(cal.getTime());
+            fetchScheduleForDate(dateFormatted);
         });
+        
+        // Load for today by default
+        Calendar today = Calendar.getInstance();
+        String todayFormatted = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(today.getTime());
+        tvSelectedDate.setText("Schedule for: " + new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(today.getTime()));
+        fetchScheduleForDate(todayFormatted);
     }
 
-    private void fetchScheduleForDate(String date, TextView tvSlot1, TextView tvSlot2) {
-        // Reset to default available layout
-        updateSlot(tvSlot1, "0900", false);
-        updateSlot(tvSlot2, "0930", false);
+    private void fetchScheduleForDate(String date) {
+        slotsContainer.removeAllViews();
 
         FirebaseRepository repo = new FirebaseRepository();
         repo.getSchedulesForLab(labId, date, result -> {
             if (result instanceof Result.Success) {
                 DataSnapshot snapshot = ((Result.Success<DataSnapshot>) result).data;
                 if (snapshot != null && snapshot.exists()) {
-                    // Pull explicit slots based on schema (e.g. 0900 -> status).
-                    // Example checks for 0900 and 0930 strictly for demo given current static TVs
-                    
-                    String slot1Status = "AVAILABLE";
-                    if(snapshot.hasChild("0900") && snapshot.child("0900").hasChild("status")) {
-                         slot1Status = snapshot.child("0900").child("status").getValue(String.class);
-                    }
-                    
-                    String slot2Status = "AVAILABLE";
-                    if(snapshot.hasChild("0930") && snapshot.child("0930").hasChild("status")) {
-                         slot2Status = snapshot.child("0930").child("status").getValue(String.class);
-                    }
+                    for (DataSnapshot slotSnapshot : snapshot.getChildren()) {
+                        String slotKey = slotSnapshot.getKey();
+                        String status = slotSnapshot.child("status").getValue(String.class);
+                        String startTime = slotSnapshot.child("start").getValue(String.class);
+                        String endTime = slotSnapshot.child("end").getValue(String.class);
 
-                    boolean isSlot1Booked = "BLOCKED".equalsIgnoreCase(slot1Status);
-                    boolean isSlot2Booked = "BLOCKED".equalsIgnoreCase(slot2Status);
-
-                    updateSlot(tvSlot1, "09:00 - 09:30", isSlot1Booked);
-                    updateSlot(tvSlot2, "09:30 - 10:00", isSlot2Booked);
+                        if (status != null) {
+                            addSlotView(startTime, endTime, status);
+                        }
+                    }
                 } else {
                     Toast.makeText(ViewScheduleActivity.this, "No specific schedule found for " + date, Toast.LENGTH_SHORT).show();
-                    // Still update UI to show available if no schedule
-                    updateSlot(tvSlot1, "09:00 - 09:30", false);
-                    updateSlot(tvSlot2, "09:30 - 10:00", false);
                 }
             } else if (result instanceof Result.Error) {
                 Toast.makeText(ViewScheduleActivity.this, "Error fetching schedule.", Toast.LENGTH_SHORT).show();
@@ -91,13 +90,57 @@ public class ViewScheduleActivity extends AppCompatActivity {
         });
     }
 
-    private void updateSlot(TextView textView, String timeRange, boolean isBooked) {
-        if (isBooked) {
-            textView.setText(timeRange + " : Booked");
-            textView.setTextColor(ContextCompat.getColor(this, R.color.status_booked));
-        } else {
-            textView.setText(timeRange + " : Available");
-            textView.setTextColor(ContextCompat.getColor(this, R.color.status_available));
+    private void addSlotView(String start, String end, String status) {
+        View view = LayoutInflater.from(this).inflate(R.layout.item_slot, slotsContainer, false);
+        
+        TextView tvTimeRange = view.findViewById(R.id.tvTimeRange);
+        TextView tvStatus = view.findViewById(R.id.tvStatus);
+
+        String timeText = (start != null ? start : "") + " – " + (end != null ? end : "");
+        tvTimeRange.setText(timeText);
+        
+        tvStatus.setText(status);
+        
+        // Status mapping to colors
+        // AVAILABLE → green (#4CAF50)
+        // BLOCKED → gray (#9E9E9E)
+        // BOOKED → red (#F44336)
+        // USED → blue (#2196F3)
+        // UNUSED → light gray (#BDBDBD)
+        // CANCELLED → orange (#FF9800)
+        
+        int color;
+        switch (status.toUpperCase()) {
+            case "AVAILABLE":
+                color = Color.parseColor("#4CAF50");
+                break;
+            case "BLOCKED":
+                color = Color.parseColor("#9E9E9E");
+                break;
+            case "BOOKED":
+                color = Color.parseColor("#F44336");
+                break;
+            case "USED":
+                color = Color.parseColor("#2196F3");
+                break;
+            case "UNUSED":
+                color = Color.parseColor("#BDBDBD");
+                break;
+            case "CANCELLED":
+                color = Color.parseColor("#FF9800");
+                break;
+            default:
+                color = Color.parseColor("#9E9E9E");
+                break;
         }
+
+        GradientDrawable bg = (GradientDrawable) ContextCompat.getDrawable(this, R.drawable.status_pill_bg);
+        if (bg != null) {
+            bg = (GradientDrawable) bg.mutate();
+            bg.setColor(color);
+            tvStatus.setBackground(bg);
+        }
+
+        slotsContainer.addView(view);
     }
 }

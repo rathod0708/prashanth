@@ -328,30 +328,91 @@ public class FirebaseRepository {
 
     public void observePendingRequests(String labId, Callback<List<Booking>> callback) {
         Log.d("FirebaseRepo", "Observing Pending Requests for labId: " + labId);
-        // Fetch all bookings and filter case-insensitively for "pending"
-        // because Firebase .equalTo() is case-sensitive and status may be "Pending" or "PENDING"
+
         bookingsRef.addValueEventListener(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                        Log.d("FirebaseRepo", "All bookings fetched for pending filter. Count: " + dataSnapshot.getChildrenCount());
-                        List<Booking> bookingList = new ArrayList<>();
-                        for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
-                            Booking booking = safeParseBooking(snapshot);
-                            if (booking != null && booking.getStatus() != null
-                                    && booking.getStatus().equalsIgnoreCase("pending")) {
-                                bookingList.add(booking);
-                            }
+            @Override
+            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                Log.d("FirebaseRepo", "All bookings fetched. Count: " + dataSnapshot.getChildrenCount());
+
+                // Step 1: Collect all bookings with status == pending
+                List<Booking> pendingBookings = new ArrayList<>();
+                for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                    Booking booking = safeParseBooking(snapshot);
+                    if (booking != null
+                            && booking.getStatus() != null
+                            && booking.getStatus().equalsIgnoreCase("pending")) {
+                        pendingBookings.add(booking);
+                    }
+                }
+
+                Log.d("FirebaseRepo", "Pending status bookings: " + pendingBookings.size());
+
+                // If no labId filter, return all pending bookings directly
+                if (labId == null || labId.isEmpty()) {
+                    callback.onComplete(new Result.Success<>(pendingBookings));
+                    return;
+                }
+
+                // If no pending bookings, short-circuit
+                if (pendingBookings.isEmpty()) {
+                    callback.onComplete(new Result.Success<>(new ArrayList<>()));
+                    return;
+                }
+
+                // Step 2: For each pending booking, look up schedules/{scheduleId}/spaceId
+                //         and include only if spaceId == labId
+                List<Booking> matched = new ArrayList<>();
+                java.util.concurrent.atomic.AtomicInteger remaining =
+                        new java.util.concurrent.atomic.AtomicInteger(pendingBookings.size());
+
+                for (Booking booking : pendingBookings) {
+                    String scheduleId = booking.getScheduleId();
+
+                    if (scheduleId == null || scheduleId.isEmpty()) {
+                        // No scheduleId → cannot match; decrement and maybe fire callback
+                        if (remaining.decrementAndGet() == 0) {
+                            Log.d("FirebaseRepo", "Matched pending for labId=" + labId + ": " + matched.size());
+                            callback.onComplete(new Result.Success<>(matched));
                         }
-                        Log.d("FirebaseRepo", "Pending requests after filter: " + bookingList.size());
-                        callback.onComplete(new Result.Success<>(bookingList));
+                        continue;
                     }
 
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError databaseError) {
-                        Log.e("FirebaseRepo", "Failed to fetch pending requests: " + databaseError.getMessage());
-                        callback.onComplete(new Result.Error<>(databaseError.toException()));
-                    }
-                });
+                    schedulesRef.child(scheduleId).child("spaceId")
+                            .addListenerForSingleValueEvent(new ValueEventListener() {
+                                @Override
+                                public void onDataChange(@NonNull DataSnapshot spaceSnap) {
+                                    String spaceId = spaceSnap.getValue(String.class);
+                                    Log.d("FirebaseRepo", "scheduleId=" + scheduleId
+                                            + " spaceId=" + spaceId + " labId=" + labId);
+                                    if (labId.equals(spaceId)) {
+                                        synchronized (matched) {
+                                            matched.add(booking);
+                                        }
+                                    }
+                                    if (remaining.decrementAndGet() == 0) {
+                                        Log.d("FirebaseRepo", "Matched pending for labId=" + labId
+                                                + ": " + matched.size());
+                                        callback.onComplete(new Result.Success<>(matched));
+                                    }
+                                }
+
+                                @Override
+                                public void onCancelled(@NonNull DatabaseError error) {
+                                    Log.e("FirebaseRepo", "Schedule lookup failed: " + error.getMessage());
+                                    if (remaining.decrementAndGet() == 0) {
+                                        callback.onComplete(new Result.Success<>(matched));
+                                    }
+                                }
+                            });
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError databaseError) {
+                Log.e("FirebaseRepo", "Failed to fetch bookings: " + databaseError.getMessage());
+                callback.onComplete(new Result.Error<>(databaseError.toException()));
+            }
+        });
     }
 
     // endregion
