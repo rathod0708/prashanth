@@ -217,36 +217,94 @@ public class FirebaseRepository {
 
     // region Live Status (Dynamic from Schedules)
 
-    public void getDynamicLiveStatus(String spaceId, String currentDate, String timeSlot, Callback<String> callback) {
+    public ValueEventListener getLiveSlotStatus(String spaceId, String currentDate, String currentTime, Callback<com.example.hod.models.LiveStatusData> callback) {
         String scheduleId = spaceId + "_" + currentDate;
-        Log.d("FirebaseRepo", "Checking Dynamic LiveStatus for scheduleId: " + scheduleId + ", slot: " + timeSlot);
+        Log.d("FirebaseRepo", "Listening for live status on: " + scheduleId + " at " + currentTime);
 
-        schedulesRef.child(scheduleId).child("slots").child(timeSlot).child("status")
-                .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
-                        if (snapshot.exists()) {
-                            String status = snapshot.getValue(String.class);
-                            Log.d("FirebaseRepo", "Dynamic LiveStatus fetched: " + status);
-                            if ("BLOCKED".equals(status)) {
-                                callback.onComplete(new Result.Success<>("Occupied"));
-                            } else if ("AVAILABLE".equals(status)) {
-                                callback.onComplete(new Result.Success<>("Free"));
-                            } else {
-                                callback.onComplete(new Result.Success<>(status));
-                            }
+        ValueEventListener listener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!snapshot.exists()) {
+                    callback.onComplete(new Result.Success<>(null));
+                    return;
+                }
+
+                DataSnapshot slotsSnapshot = snapshot.child("slots");
+                String matchedSlotKey = null;
+                String status = "AVAILABLE";
+
+                for (DataSnapshot slotSnap : slotsSnapshot.getChildren()) {
+                    String slotKey = slotSnap.getKey(); // e.g. "09:00 - 10:00"
+                    if (slotKey != null && isTimeInSlot(currentTime, slotKey)) {
+                        matchedSlotKey = slotKey;
+                        status = slotSnap.child("status").getValue(String.class);
+                        break;
+                    }
+                }
+
+                if (matchedSlotKey == null) {
+                    callback.onComplete(new Result.Success<>(new com.example.hod.models.LiveStatusData("OFF_HOURS", null, null, currentDate)));
+                    return;
+                }
+
+                final String finalStatus = status;
+                final String finalSlot = matchedSlotKey;
+
+                if ("BOOKED".equalsIgnoreCase(status)) {
+                    // Fetch booking details
+                    getBookingForSlot(spaceId, currentDate, finalSlot, bookingResult -> {
+                        if (bookingResult instanceof Result.Success) {
+                            com.example.hod.models.Booking b = ((Result.Success<com.example.hod.models.Booking>) bookingResult).data;
+                            callback.onComplete(new Result.Success<>(new com.example.hod.models.LiveStatusData(finalStatus, b, finalSlot, currentDate)));
                         } else {
-                            Log.d("FirebaseRepo", "No schedule found for slot: " + timeSlot);
-                            callback.onComplete(new Result.Success<>("No schedule found"));
+                            callback.onComplete(new Result.Success<>(new com.example.hod.models.LiveStatusData(finalStatus, null, finalSlot, currentDate)));
                         }
-                    }
+                    });
+                } else {
+                    callback.onComplete(new Result.Success<>(new com.example.hod.models.LiveStatusData(finalStatus, null, finalSlot, currentDate)));
+                }
+            }
 
-                    @Override
-                    public void onCancelled(@NonNull DatabaseError error) {
-                        Log.e("FirebaseRepo", "Failed to fetch Dynamic LiveStatus: " + error.getMessage());
-                        callback.onComplete(new Result.Error<>(error.toException()));
-                    }
-                });
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                callback.onComplete(new Result.Error<>(error.toException()));
+            }
+        };
+
+        schedulesRef.child(scheduleId).addValueEventListener(listener);
+        return listener;
+    }
+
+    private boolean isTimeInSlot(String currentTime, String slotRange) {
+        try {
+            // range format: "HH:mm - HH:mm" or "HH:mm-HH:mm"
+            String[] parts = slotRange.split("-");
+            if (parts.length != 2) return false;
+
+            String startStr = parts[0].trim();
+            String endStr = parts[1].trim();
+
+            int current = timeToMinutes(currentTime);
+            int start = timeToMinutes(startStr);
+            int end = timeToMinutes(endStr);
+
+            // Handle midnight wrap if necessary, but lab hours are usually within same day
+            if (end == 0) end = 1440; // 00:00 is end of day
+
+            return current >= start && current < end;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private int timeToMinutes(String time) {
+        String[] parts = time.split(":");
+        return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
+    }
+
+    @Deprecated
+    public void getDynamicLiveStatus(String spaceId, String currentDate, String timeSlot, Callback<String> callback) {
+        // Use getLiveSlotStatus instead for real-time and range support
     }
 
     public void getSpaceDetails(String spaceId, Callback<Space> callback) {
@@ -307,6 +365,11 @@ public class FirebaseRepository {
                         callback.onComplete(new Result.Error<>(error.toException()));
                     }
                 });
+    }
+
+    public void removeLiveStatusListener(String spaceId, String currentDate, ValueEventListener listener) {
+        String scheduleId = spaceId + "_" + currentDate;
+        schedulesRef.child(scheduleId).removeEventListener(listener);
     }
 
     public void getSchedulesForLab(String labId, String date, Callback<DataSnapshot> callback) {

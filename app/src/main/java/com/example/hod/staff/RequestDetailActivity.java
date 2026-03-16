@@ -65,7 +65,15 @@ public class RequestDetailActivity extends AppCompatActivity {
         tvReason.setText(booking.getPurpose() != null ? booking.getPurpose() : "No reason provided");
         
         String lor = booking.getLorUpload();
-        tvLorLink.setText((lor != null && !lor.isEmpty()) ? lor : "No LOR Link");
+        if (lor != null && !lor.isEmpty()) {
+            tvLorLink.setText(lor);
+            tvLorLink.setPaintFlags(tvLorLink.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+            tvLorLink.setTextColor(android.graphics.Color.parseColor("#BBDEFB"));
+        } else {
+            tvLorLink.setText("No LOR Link");
+            tvLorLink.setPaintFlags(tvLorLink.getPaintFlags() & (~android.graphics.Paint.UNDERLINE_TEXT_FLAG));
+            tvLorLink.setTextColor(android.graphics.Color.WHITE);
+        }
 
         // 2. Fetch User Name
         if (booking.getBookedBy() != null) {
@@ -102,6 +110,21 @@ public class RequestDetailActivity extends AppCompatActivity {
     }
 
     private void setupClickListeners() {
+        tvLorLink.setOnClickListener(v -> {
+            String url = tvLorLink.getText().toString();
+            if (url != null && url.startsWith("http")) {
+                try {
+                    android.net.Uri uri = android.net.Uri.parse(url);
+                    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                    startActivity(intent);
+                } catch (Exception e) {
+                    Toast.makeText(this, "Cannot open link: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+            } else {
+                Toast.makeText(this, "Invalid or missing LOR link", Toast.LENGTH_SHORT).show();
+            }
+        });
+
         btnApprove.setOnClickListener(v -> {
             updateStatus("approved", "approved", false);
         });

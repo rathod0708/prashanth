@@ -67,9 +67,19 @@ public class StaffCompletedRequestDetailActivity extends AppCompatActivity {
 
         // 4. Set up button click listeners
         btnViewDocuments.setOnClickListener(v -> {
-            // Placeholder: Typically opens a URL or another activity to show LOR
-            if (booking.getLorUpload() != null && !booking.getLorUpload().isEmpty()) {
-                Toast.makeText(this, "Opening document...", Toast.LENGTH_SHORT).show();
+            if (booking != null && booking.getLorUpload() != null && !booking.getLorUpload().isEmpty()) {
+                String url = booking.getLorUpload();
+                if (url.startsWith("http")) {
+                    try {
+                        android.net.Uri uri = android.net.Uri.parse(url);
+                        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW, uri);
+                        startActivity(intent);
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Cannot open link: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    Toast.makeText(this, "Invalid LOR link format", Toast.LENGTH_SHORT).show();
+                }
             } else {
                 Toast.makeText(this, "No documents available", Toast.LENGTH_SHORT).show();
             }

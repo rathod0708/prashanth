@@ -22,9 +22,11 @@ import java.util.Locale;
 
 public class LabLiveStatusActivity extends AppCompatActivity {
 
-    private TextView tvStatus, tvCurrentSlot, tvBookedBy;
+    private TextView tvStatus, tvCurrentSlot, tvRequester, tvPurpose, tvLabName;
     private LinearLayout bookedDetailsLayout;
     private String labId;
+    private FirebaseRepository repo;
+    private com.google.firebase.database.ValueEventListener liveStatusListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,7 +35,9 @@ public class LabLiveStatusActivity extends AppCompatActivity {
 
         tvStatus = findViewById(R.id.tvStatus);
         tvCurrentSlot = findViewById(R.id.tvCurrentSlot);
-        tvBookedBy = findViewById(android.R.id.text1); 
+        tvRequester = findViewById(R.id.tvBookedByUser);
+        tvPurpose = findViewById(R.id.tvBookingPurpose);
+        tvLabName = findViewById(R.id.tvLabName);
         bookedDetailsLayout = findViewById(R.id.bookedDetailsLayout);
 
         labId = getIntent().getStringExtra("labId");
@@ -43,55 +47,87 @@ public class LabLiveStatusActivity extends AppCompatActivity {
             return;
         }
 
-        fetchLiveStatus();
+        repo = new FirebaseRepository();
+        fetchLabName();
+        startListeningForStatus();
     }
 
-    private void fetchLiveStatus() {
+    private void fetchLabName() {
+        repo.getSpaceDetails(labId, result -> {
+            if (result instanceof Result.Success) {
+                com.example.hod.models.Space space = ((Result.Success<com.example.hod.models.Space>) result).data;
+                if (space != null) {
+                    tvLabName.setText(space.getRoomName());
+                }
+            }
+        });
+    }
+
+    private void startListeningForStatus() {
         Calendar calendar = Calendar.getInstance();
         SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
         String currentDate = dateFormat.format(calendar.getTime());
+        String currentTime = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(calendar.getTime());
 
-        // Calculate time slot format: HH:mm -> HHMM (nearest 30m)
-        int hour = calendar.get(Calendar.HOUR_OF_DAY);
-        int minute = calendar.get(Calendar.MINUTE);
-        
-        int slotMinute = (minute >= 30) ? 30 : 0;
-        String timeSlot = String.format(Locale.getDefault(), "%02d%02d", hour, slotMinute);
-        
-        // Calculate the readable display format (e.g. 09:00 - 09:30)
-        String displayStart = String.format(Locale.getDefault(), "%02d:%02d", hour, slotMinute);
-        int endHour = hour;
-        int endMinute = slotMinute + 30;
-        if (endMinute >= 60) {
-            endHour++;
-            endMinute = 0;
-        }
-        String displayEnd = String.format(Locale.getDefault(), "%02d:%02d", endHour, endMinute);
-        String displaySlot = displayStart + " - " + displayEnd;
-
-        FirebaseRepository repo = new FirebaseRepository();
-        repo.getDynamicLiveStatus(labId, currentDate, timeSlot, result -> {
+        liveStatusListener = repo.getLiveSlotStatus(labId, currentDate, currentTime, result -> {
             if (result instanceof Result.Success) {
-                String status = ((Result.Success<String>) result).data;
-                tvStatus.setText(status);
-                tvCurrentSlot.setText("Current Slot: " + displaySlot);
-
-                if ("Occupied".equalsIgnoreCase(status)) {
-                    tvStatus.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
-                    // Note: BookedDetails logic (who booked it) depends on querying the bookings node. 
-                    // Hide for now as LiveStatus only checks space occupancy.
-                    bookedDetailsLayout.setVisibility(View.GONE);
-                } else if ("Free".equalsIgnoreCase(status)) {
-                    tvStatus.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
-                    bookedDetailsLayout.setVisibility(View.GONE);
-                } else {
-                    tvStatus.setTextColor(getResources().getColor(android.R.color.darker_gray));
-                    bookedDetailsLayout.setVisibility(View.GONE);
-                }
+                com.example.hod.models.LiveStatusData data = ((Result.Success<com.example.hod.models.LiveStatusData>) result).data;
+                updateUI(data);
             } else if (result instanceof Result.Error) {
-                String errorMsg = ((Result.Error<String>) result).exception.getMessage();
-                Toast.makeText(LabLiveStatusActivity.this, "Error fetching live status: " + errorMsg, Toast.LENGTH_LONG).show();
+                String errorMsg = ((Result.Error<?>) result).exception.getMessage();
+                Toast.makeText(LabLiveStatusActivity.this, "Error: " + errorMsg, Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    private void updateUI(com.example.hod.models.LiveStatusData data) {
+        if (data == null) {
+            tvStatus.setText("No Schedule Today");
+            tvStatus.setTextColor(getResources().getColor(android.R.color.darker_gray));
+            tvCurrentSlot.setText("");
+            bookedDetailsLayout.setVisibility(View.GONE);
+            return;
+        }
+
+        tvStatus.setText(data.status);
+        tvCurrentSlot.setText("Slot: " + (data.slotKey != null ? data.slotKey : "N/A"));
+
+        // Match color to status
+        if ("AVAILABLE".equalsIgnoreCase(data.status)) {
+            tvStatus.setText("LAB FREE");
+            tvStatus.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
+            bookedDetailsLayout.setVisibility(View.GONE);
+        } else if ("BOOKED".equalsIgnoreCase(data.status)) {
+            tvStatus.setTextColor(getResources().getColor(android.R.color.holo_blue_dark));
+            if (data.booking != null) {
+                bookedDetailsLayout.setVisibility(View.VISIBLE);
+                tvRequester.setText("By: " + (data.booking.getRequesterName() != null ? data.booking.getRequesterName() : data.booking.getBookedBy()));
+                tvPurpose.setText("Purpose: " + data.booking.getPurpose());
+            } else {
+                bookedDetailsLayout.setVisibility(View.GONE);
+            }
+        } else if ("BLOCKED".equalsIgnoreCase(data.status)) {
+            tvStatus.setText("BLOCKED BY STAFF");
+            tvStatus.setTextColor(getResources().getColor(android.R.color.holo_orange_dark));
+            bookedDetailsLayout.setVisibility(View.GONE);
+        } else if ("OFF_HOURS".equalsIgnoreCase(data.status)) {
+            tvStatus.setText("LAB CLOSED (OFF HOURS)");
+            tvStatus.setTextColor(getResources().getColor(android.R.color.darker_gray));
+            bookedDetailsLayout.setVisibility(View.GONE);
+        } else {
+            tvStatus.setTextColor(getResources().getColor(android.R.color.black));
+            bookedDetailsLayout.setVisibility(View.GONE);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (liveStatusListener != null && repo != null) {
+            Calendar calendar = Calendar.getInstance();
+            SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+            String currentDate = dateFormat.format(calendar.getTime());
+            repo.removeLiveStatusListener(labId, currentDate, liveStatusListener);
+        }
     }
 }
