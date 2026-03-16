@@ -132,6 +132,30 @@ public class FirebaseRepository {
         });
     }
 
+    public void getBookingForSlot(String spaceId, String date, String timeRange, Callback<Booking> callback) {
+        String scheduleId = spaceId + "_" + date;
+        bookingsRef.orderByChild("scheduleId").equalTo(scheduleId)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        for (DataSnapshot child : snapshot.getChildren()) {
+                            Booking b = safeParseBooking(child);
+                            // Compare time range (e.g. "09:00 - 10:00")
+                            if (b != null && timeRange.equalsIgnoreCase(b.getTimeSlot())) {
+                                callback.onComplete(new Result.Success<>(b));
+                                return;
+                            }
+                        }
+                        callback.onComplete(new Result.Success<>(null));
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        callback.onComplete(new Result.Error<>(error.toException()));
+                    }
+                });
+    }
+
     // endregion
 
     // region Schedules

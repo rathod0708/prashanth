@@ -48,7 +48,7 @@ public class PendingRequestsActivity extends AppCompatActivity {
 
         requestsRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         bookingList = new ArrayList<>();
-        requestAdapter = new RequestAdapter(this, bookingList);
+        requestAdapter = new RequestAdapter(this, bookingList, "pending");
         requestsRecyclerView.setAdapter(requestAdapter);
 
         loadPendingRequests();

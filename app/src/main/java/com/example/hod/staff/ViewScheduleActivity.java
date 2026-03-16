@@ -78,7 +78,7 @@ public class ViewScheduleActivity extends AppCompatActivity {
                         String endTime = slotSnapshot.child("end").getValue(String.class);
 
                         if (status != null) {
-                            addSlotView(startTime, endTime, status);
+                            addSlotView(startTime, endTime, status, date);
                         }
                     }
                 } else {
@@ -90,7 +90,7 @@ public class ViewScheduleActivity extends AppCompatActivity {
         });
     }
 
-    private void addSlotView(String start, String end, String status) {
+    private void addSlotView(String start, String end, String status, String date) {
         View view = LayoutInflater.from(this).inflate(R.layout.item_slot, slotsContainer, false);
         
         TextView tvTimeRange = view.findViewById(R.id.tvTimeRange);
@@ -101,16 +101,37 @@ public class ViewScheduleActivity extends AppCompatActivity {
         
         tvStatus.setText(status);
         
+        // Navigation Logic
+        String upperStatus = status.toUpperCase();
+        if (upperStatus.equals("BOOKED") || upperStatus.equals("USED") || upperStatus.equals("UNUSED") 
+            || upperStatus.equals("CANCELLED") || upperStatus.equals("REJECTED")) {
+            
+            view.setOnClickListener(v -> {
+                Toast.makeText(this, "Loading booking details...", Toast.LENGTH_SHORT).show();
+                FirebaseRepository repo = new FirebaseRepository();
+                repo.getBookingForSlot(labId, date, timeText, result -> {
+                    if (result instanceof Result.Success) {
+                        com.example.hod.models.Booking booking = ((Result.Success<com.example.hod.models.Booking>) result).data;
+                        if (booking != null) {
+                            android.content.Intent intent = new android.content.Intent(this, StaffCompletedRequestDetailActivity.class);
+                            intent.putExtra("booking", booking);
+                            // We might need to resolve requester name if not in model, 
+                            // but adapter logic uses UID if name empty.
+                            intent.putExtra("requesterName", booking.getBookedBy()); 
+                            startActivity(intent);
+                        } else {
+                            Toast.makeText(this, "No booking record found for this slot.", Toast.LENGTH_SHORT).show();
+                        }
+                    } else {
+                        Toast.makeText(this, "Error loading booking.", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            });
+        }
+
         // Status mapping to colors
-        // AVAILABLE → green (#4CAF50)
-        // BLOCKED → gray (#9E9E9E)
-        // BOOKED → red (#F44336)
-        // USED → blue (#2196F3)
-        // UNUSED → light gray (#BDBDBD)
-        // CANCELLED → orange (#FF9800)
-        
         int color;
-        switch (status.toUpperCase()) {
+        switch (upperStatus) {
             case "AVAILABLE":
                 color = Color.parseColor("#4CAF50");
                 break;
@@ -128,6 +149,9 @@ public class ViewScheduleActivity extends AppCompatActivity {
                 break;
             case "CANCELLED":
                 color = Color.parseColor("#FF9800");
+                break;
+            case "REJECTED":
+                color = Color.parseColor("#EF4444");
                 break;
             default:
                 color = Color.parseColor("#9E9E9E");

@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.campus_space_scheduler.R;
 import com.example.hod.models.Booking;
+import com.example.hod.staff.RequestDetailActivity;
 import com.example.hod.staff.StaffCompletedRequestDetailActivity;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -25,10 +26,12 @@ public class RequestAdapter extends RecyclerView.Adapter<RequestAdapter.RequestV
 
     private final Context context;
     private final List<Booking> bookingList;
+    private final String mode;
 
-    public RequestAdapter(Context context, List<Booking> bookingList) {
+    public RequestAdapter(Context context, List<Booking> bookingList, String mode) {
         this.context = context;
         this.bookingList = bookingList;
+        this.mode = mode;
     }
 
     @NonNull
@@ -73,10 +76,14 @@ public class RequestAdapter extends RecyclerView.Adapter<RequestAdapter.RequestV
                     });
         }
 
-        // On card click → open StaffCompletedRequestDetailActivity
-        String fetchedName = holder.tvUsername.getText().toString();
+        // On card click
         holder.itemView.setOnClickListener(v -> {
-            Intent intent = new Intent(context, StaffCompletedRequestDetailActivity.class);
+            Intent intent;
+            if ("pending".equalsIgnoreCase(mode)) {
+                intent = new Intent(context, RequestDetailActivity.class);
+            } else {
+                intent = new Intent(context, StaffCompletedRequestDetailActivity.class);
+            }
             intent.putExtra("booking", booking);
             intent.putExtra("requesterName", holder.tvUsername.getText().toString());
             context.startActivity(intent);

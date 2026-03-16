@@ -53,7 +53,7 @@ public class ApprovalHistoryActivity extends AppCompatActivity {
 
             historyRecyclerView.setLayoutManager(new LinearLayoutManager(this));
             bookingList = new ArrayList<>();
-            requestAdapter = new RequestAdapter(this, bookingList);
+            requestAdapter = new RequestAdapter(this, bookingList, "history");
             historyRecyclerView.setAdapter(requestAdapter);
 
             loadApprovalHistory();
