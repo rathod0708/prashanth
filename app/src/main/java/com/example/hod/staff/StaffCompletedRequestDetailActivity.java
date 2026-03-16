@@ -9,7 +9,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.hod.R;
+import com.example.campus_space_scheduler.R;
 
 public class StaffCompletedRequestDetailActivity extends AppCompatActivity {
 

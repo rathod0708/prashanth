@@ -2,9 +2,13 @@ package com.example.hod.repository;
 
 import androidx.annotation.NonNull;
 
+import android.util.Log;
+
 import com.example.hod.firebase.FirebaseClient;
 import com.example.hod.models.Booking;
+import com.example.hod.models.Space;
 import com.example.hod.utils.Result;
+import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -54,8 +58,8 @@ public class FirebaseRepository {
                                     booking.setBookingId(child.getKey());
                                 }
 
-                                if (booking.getUserName() == null) {
-                                    booking.setUserName(booking.getUserId());
+                                if (booking.getBookedBy() == null) {
+                                    booking.setBookedBy("Unknown User");
                                 }
 
                                 bookings.add(booking);
@@ -185,5 +189,208 @@ public class FirebaseRepository {
     }
 
     // endregion
-}
 
+    // region Stability Pass Additions
+
+    // region Live Status (Dynamic from Schedules)
+
+    public void getDynamicLiveStatus(String spaceId, String currentDate, String timeSlot, Callback<String> callback) {
+        String scheduleId = spaceId + "_" + currentDate;
+        Log.d("FirebaseRepo", "Checking Dynamic LiveStatus for scheduleId: " + scheduleId + ", slot: " + timeSlot);
+
+        schedulesRef.child(scheduleId).child("slots").child(timeSlot).child("status")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        if (snapshot.exists()) {
+                            String status = snapshot.getValue(String.class);
+                            Log.d("FirebaseRepo", "Dynamic LiveStatus fetched: " + status);
+                            if ("BLOCKED".equals(status)) {
+                                callback.onComplete(new Result.Success<>("Occupied"));
+                            } else if ("AVAILABLE".equals(status)) {
+                                callback.onComplete(new Result.Success<>("Free"));
+                            } else {
+                                callback.onComplete(new Result.Success<>(status));
+                            }
+                        } else {
+                            Log.d("FirebaseRepo", "No schedule found for slot: " + timeSlot);
+                            callback.onComplete(new Result.Success<>("No schedule found"));
+                        }
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        Log.e("FirebaseRepo", "Failed to fetch Dynamic LiveStatus: " + error.getMessage());
+                        callback.onComplete(new Result.Error<>(error.toException()));
+                    }
+                });
+    }
+
+    public void getSpaceDetails(String spaceId, Callback<Space> callback) {
+        Log.d("FirebaseRepo", "Fetching Space Details for spaceId: " + spaceId);
+        spacesRef.child(spaceId)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        Log.d("FirebaseRepo", "Space details fetched. Exists: " + snapshot.exists());
+                        if (snapshot.exists()) {
+                            callback.onComplete(new Result.Success<>(snapshot.getValue(Space.class)));
+                        } else {
+                            callback.onComplete(new Result.Success<>(null));
+                        }
+                    }
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        Log.e("FirebaseRepo", "Failed to fetch Space Details: " + error.getMessage());
+                        callback.onComplete(new Result.Error<>(error.toException()));
+                    }
+                });
+    }
+
+    public void updateSpaceDetails(String spaceId, Space space, Callback<Void> callback) {
+        Log.d("FirebaseRepo", "Updating Space Details for spaceId: " + spaceId);
+        spacesRef.child(spaceId)
+                .setValue(space).addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        Log.d("FirebaseRepo", "Space details updated successfully.");
+                        callback.onComplete(new Result.Success<>(null));
+                    } else {
+                        Log.e("FirebaseRepo", "Failed to update Space Details", task.getException());
+                        callback.onComplete(new Result.Error<>(task.getException()));
+                    }
+                });
+    }
+
+    public void getLabAdmin(String labId, Callback<String> callback) {
+        Log.d("FirebaseRepo", "Fetching Admin from approvalHierarchy for labId: " + labId);
+        // Note: From the schema, it looks like approvalHierarchy/labs/<labId> or /halls/<spaceId>
+        // Depending on the role of the space. Let's assume it stores the admin UID or Name directly.
+        FirebaseDatabase.getInstance().getReference("approvalHierarchy").child("labs").child(labId)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        Log.d("FirebaseRepo", "Lab admin hierarchy fetched. Exists: " + snapshot.exists());
+                        if (snapshot.exists()) {
+                            // Assuming the node value is the admin's UID or Name
+                            String adminIdentifier = snapshot.getValue(String.class);
+                            callback.onComplete(new Result.Success<>(adminIdentifier));
+                        } else {
+                            callback.onComplete(new Result.Success<>("Admin Not Assigned"));
+                        }
+                    }
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                        Log.e("FirebaseRepo", "Failed to fetch Admin: " + error.getMessage());
+                        callback.onComplete(new Result.Error<>(error.toException()));
+                    }
+                });
+    }
+
+    public void getSchedulesForLab(String labId, String date, Callback<DataSnapshot> callback) {
+        String scheduleKey = labId + "_" + date;
+        Log.d("FirebaseRepo", "Fetching Schedules for scheduleKey: " + scheduleKey);
+        
+        schedulesRef.child(scheduleKey).child("slots")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                         Log.d("FirebaseRepo", "Schedules fetched. Exists: " + snapshot.exists());
+                         callback.onComplete(new Result.Success<>(snapshot));
+                    }
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                         Log.e("FirebaseRepo", "Failed to fetch schedules: " + error.getMessage());
+                         callback.onComplete(new Result.Error<>(error.toException()));
+                    }
+                });
+    }
+
+    public void observeApprovals(String labId, Callback<List<Booking>> callback) {
+         Log.d("FirebaseRepo", "Observing Approvals for labId: " + labId);
+         bookingsRef.addValueEventListener(new ValueEventListener() {
+             @Override
+             public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                 Log.d("FirebaseRepo", "Approvals fetched. Count: " + dataSnapshot.getChildrenCount());
+                 List<Booking> bookingList = new ArrayList<>();
+                 for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                     Booking booking = safeParseBooking(snapshot);
+                     if (booking != null && booking.getStatus() != null) {
+                         String status = booking.getStatus().toLowerCase();
+                         if (status.equals("approved") || status.equals("rejected") || status.equals("forwarded")) {
+                             bookingList.add(booking);
+                         }
+                     }
+                 }
+                 callback.onComplete(new Result.Success<>(bookingList));
+             }
+             @Override
+             public void onCancelled(@NonNull DatabaseError databaseError) {
+                 Log.e("FirebaseRepo", "Failed to fetch approvals: " + databaseError.getMessage());
+                 callback.onComplete(new Result.Error<>(databaseError.toException()));
+             }
+         });
+    }
+
+    public void observePendingRequests(String labId, Callback<List<Booking>> callback) {
+        Log.d("FirebaseRepo", "Observing Pending Requests for labId: " + labId);
+        // Fetch all bookings and filter case-insensitively for "pending"
+        // because Firebase .equalTo() is case-sensitive and status may be "Pending" or "PENDING"
+        bookingsRef.addValueEventListener(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
+                        Log.d("FirebaseRepo", "All bookings fetched for pending filter. Count: " + dataSnapshot.getChildrenCount());
+                        List<Booking> bookingList = new ArrayList<>();
+                        for (DataSnapshot snapshot : dataSnapshot.getChildren()) {
+                            Booking booking = safeParseBooking(snapshot);
+                            if (booking != null && booking.getStatus() != null
+                                    && booking.getStatus().equalsIgnoreCase("pending")) {
+                                bookingList.add(booking);
+                            }
+                        }
+                        Log.d("FirebaseRepo", "Pending requests after filter: " + bookingList.size());
+                        callback.onComplete(new Result.Success<>(bookingList));
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError databaseError) {
+                        Log.e("FirebaseRepo", "Failed to fetch pending requests: " + databaseError.getMessage());
+                        callback.onComplete(new Result.Error<>(databaseError.toException()));
+                    }
+                });
+    }
+
+    // endregion
+
+    private Booking safeParseBooking(DataSnapshot snapshot) {
+        try {
+            Booking booking = new Booking();
+            booking.setBookingId(safeStr(snapshot, "bookingId"));
+            if (booking.getBookingId() == null) booking.setBookingId(snapshot.getKey());
+            booking.setBookedBy(safeStr(snapshot, "bookedBy"));
+            booking.setBookedTime(safeStr(snapshot, "bookedTime"));
+            booking.setDescription(safeStr(snapshot, "description"));
+            booking.setPurpose(safeStr(snapshot, "purpose"));
+            booking.setSlotStart(safeStr(snapshot, "slotStart"));
+            booking.setSpaceName(safeStr(snapshot, "spaceName"));
+            booking.setStatus(safeStr(snapshot, "status"));
+            booking.setTimeSlot(safeStr(snapshot, "timeSlot"));
+            booking.setRemark(safeStr(snapshot, "remark"));
+            booking.setDate(safeStr(snapshot, "date"));
+            return booking;
+        } catch (Exception e) {
+            Log.e("FirebaseRepo", "safeParseBooking failed for " + snapshot.getKey() + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    /** Reads a child value as String without crashing if it's a nested HashMap. */
+    private String safeStr(DataSnapshot parent, String key) {
+        DataSnapshot child = parent.child(key);
+        if (!child.exists()) return null;
+        Object val = child.getValue();
+        if (val == null) return null;
+        if (val instanceof String) return (String) val;
+        // For nested objects / booleans / numbers, convert to string representation
+        return val.toString();
+    }
+}

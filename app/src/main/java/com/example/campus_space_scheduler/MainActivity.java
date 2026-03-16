@@ -12,6 +12,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.*;
+import com.example.hod.hod.HodDashboardActivity;
+import com.example.hod.staff.StaffDashboardActivity;
+import androidx.appcompat.app.AlertDialog;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -65,31 +68,23 @@ public class MainActivity extends AppCompatActivity {
                         nameText.setText(name);
                         roleText.setText(role);
 
-                        // delay so user sees welcome screen
                         new Handler().postDelayed(() -> {
-
-                            if ("App admin".equals(role)) {
+                            if ("hod".equalsIgnoreCase(role)) {
+                                navigateTo(HodDashboardActivity.class);
+                            } else if ("StaffIncharge".equalsIgnoreCase(role) || "staff".equalsIgnoreCase(role)) {
+                                String inchargeToSpace = snapshot.child("inchargeToSpace").getValue(String.class);
+                                Intent intent = new Intent(MainActivity.this, StaffDashboardActivity.class);
+                                intent.putExtra("labId", inchargeToSpace != null ? inchargeToSpace : "lab1");
+                                startActivity(intent);
+                                finish();
+                            } else if ("App admin".equals(role)) {
                                 navigateTo(AdminActivity.class);
-
-                            } else if ("Student".equals(role) ||
-                                    "Faculty".equals(role) ||
-                                    "HoD".equals(role) ||
-                                    "Faculty Incharge".equals(role) ||
-                                    "Lab admin".equals(role)) {
-
+                            } else if ("Student".equals(role) || "Faculty".equals(role) || "Faculty Incharge".equals(role) || "Lab admin".equals(role)) {
                                 navigateTo(BookingUserActivity.class);
-
-                            } else if ("CSED Staff".equals(role) ||
-                                    "Hall Incharge".equals(role) ||
-                                    "Staff Incharge".equals(role)) {
-
-                                navigateTo(OtherUserActivity.class);
-
                             } else {
                                 navigateTo(LoginActivity.class);
                             }
-
-                        }, 2000); // 2 seconds
+                        }, 2000);
                     }
 
                     @Override

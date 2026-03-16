@@ -8,34 +8,33 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.hod.R;
-import com.example.hod.models.Lab;
-import com.google.firebase.database.DataSnapshot;
-import com.google.firebase.database.DatabaseError;
-import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
-import com.google.firebase.database.ValueEventListener;
+import com.example.campus_space_scheduler.R;
+import com.example.hod.models.Space;
+import com.example.hod.repository.FirebaseRepository;
+import com.example.hod.utils.Result;
 
 public class LabDetailsActivity extends AppCompatActivity {
 
-    private EditText etLabName, etLabId, etCapacity, etSystems, etLocation, etAdmin;
+    private EditText etLabName, etLabId, etCapacity;
     private Button btnEdit, btnSave;
-    private DatabaseReference mDatabase;
-    private static final String LAB_ID = "CS-101"; // Constant for demo, can be dynamic
+    private String labId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_lab_details);
 
-        mDatabase = FirebaseDatabase.getInstance().getReference("labs").child(LAB_ID);
+        labId = getIntent().getStringExtra("labId");
+        if (labId == null || labId.isEmpty()) {
+            Toast.makeText(this, "Error: missing Lab ID", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         etLabName = findViewById(R.id.etLabName);
         etLabId = findViewById(R.id.etLabId);
         etCapacity = findViewById(R.id.etCapacity);
-        etSystems = findViewById(R.id.etSystems);
-        etLocation = findViewById(R.id.etLocation);
-        etAdmin = findViewById(R.id.etLabAdmin);
+
         btnEdit = findViewById(R.id.btnEdit);
         btnSave = findViewById(R.id.btnSave);
 
@@ -53,44 +52,39 @@ public class LabDetailsActivity extends AppCompatActivity {
     }
 
     private void loadLabDetails() {
-        mDatabase.addValueEventListener(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot dataSnapshot) {
-                Lab lab = dataSnapshot.getValue(Lab.class);
-                if (lab != null) {
-                    etLabName.setText(lab.getName());
-                    etLabId.setText(lab.getId());
-                    etCapacity.setText(lab.getCapacity());
-                    etSystems.setText(lab.getSystems());
-                    etLocation.setText(lab.getLocation());
-                    etAdmin.setText(lab.getAdmin());
+        FirebaseRepository repo = new FirebaseRepository();
+        repo.getSpaceDetails(labId, result -> {
+            if (result instanceof Result.Success) {
+                Space space = ((Result.Success<Space>) result).data;
+                if (space != null) {
+                    etLabName.setText(space.getRoomName());
+                    etLabId.setText(labId);
+                    etCapacity.setText(space.getCapacity());
+                } else {
+                    Toast.makeText(LabDetailsActivity.this, "No details found for this lab.", Toast.LENGTH_SHORT).show();
                 }
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError databaseError) {
-                Toast.makeText(LabDetailsActivity.this, "Failed to load lab details.", Toast.LENGTH_SHORT).show();
+            } else if (result instanceof Result.Error) {
+                String errorMsg = ((Result.Error<Space>) result).exception.getMessage();
+                Toast.makeText(LabDetailsActivity.this, "Failed to load lab details: " + errorMsg, Toast.LENGTH_LONG).show();
             }
         });
     }
 
     private void saveLabDetails() {
         String name = etLabName.getText().toString();
-        String id = etLabId.getText().toString();
         String capacity = etCapacity.getText().toString();
-        String systems = etSystems.getText().toString();
-        String location = etLocation.getText().toString();
-        String admin = etAdmin.getText().toString();
+        String role = "lab"; // Usually derived, keeping static for now or pulling if we had a field
 
-        Lab lab = new Lab(name, id, capacity, systems, location, admin);
+        Space space = new Space(capacity, role, name);
 
-        mDatabase.setValue(lab).addOnCompleteListener(task -> {
-            if (task.isSuccessful()) {
+        FirebaseRepository repo = new FirebaseRepository();
+        repo.updateSpaceDetails(labId, space, result -> {
+            if (result instanceof Result.Success) {
                 setEditable(false);
                 btnSave.setVisibility(View.GONE);
                 btnEdit.setVisibility(View.VISIBLE);
                 Toast.makeText(LabDetailsActivity.this, "Lab details updated.", Toast.LENGTH_SHORT).show();
-            } else {
+            } else if (result instanceof Result.Error) {
                 Toast.makeText(LabDetailsActivity.this, "Update failed.", Toast.LENGTH_SHORT).show();
             }
         });
@@ -98,10 +92,6 @@ public class LabDetailsActivity extends AppCompatActivity {
 
     private void setEditable(boolean enabled) {
         etLabName.setEnabled(enabled);
-        etLabId.setEnabled(enabled);
         etCapacity.setEnabled(enabled);
-        etSystems.setEnabled(enabled);
-        etLocation.setEnabled(enabled);
-        etAdmin.setEnabled(enabled);
     }
 }

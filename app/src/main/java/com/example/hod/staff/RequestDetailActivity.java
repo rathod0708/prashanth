@@ -11,7 +11,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.hod.R;
+import com.example.campus_space_scheduler.R;
 import com.example.hod.models.Booking;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
@@ -37,8 +37,8 @@ public class RequestDetailActivity extends AppCompatActivity {
         Booking booking = (Booking) getIntent().getSerializableExtra("booking");
 
         if (booking != null) {
-            usernameTextView.setText("User: " + booking.getUserId());
-            timeSlotTextView.setText("Slot: " + booking.getSlotId());
+            usernameTextView.setText("User: " + booking.getBookedBy());
+            timeSlotTextView.setText("Slot: " + booking.getTimeSlot());
         }
 
         btnReject.setEnabled(false);

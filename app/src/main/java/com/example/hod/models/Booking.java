@@ -6,17 +6,20 @@ import java.io.Serializable;
 public class Booking implements Serializable {
     private String bookingId;
     private String Date; // Matching capitalized key in Firebase screenshot
+    private String bookedBy;
+    private String bookedTime;
+    private String description;
     private boolean facultyInchargeApproval;
     private boolean hodApproval;
+    private String lorUpload;
     private String purpose;
-    private String remark;
     private String scheduleId;
-    private String slotId;
-    private String spaceId;
+    private String slotStart;
+    private String spaceName;
     private boolean staffApproval;
     private String status;
-    private long timestamp;
-    private String userId;
+    private String remark;
+    private String timeSlot;
 
     public Booking() {}
 
@@ -25,9 +28,9 @@ public class Booking implements Serializable {
     @PropertyName("bookingId")
     public void setBookingId(String bookingId) { this.bookingId = bookingId; }
 
-    @PropertyName("Date")
+    @PropertyName("date")
     public String getDate() { return Date; }
-    @PropertyName("Date")
+    @PropertyName("date")
     public void setDate(String Date) { this.Date = Date; }
 
     public boolean isFacultyInchargeApproval() { return facultyInchargeApproval; }
@@ -39,27 +42,33 @@ public class Booking implements Serializable {
     public String getPurpose() { return purpose; }
     public void setPurpose(String purpose) { this.purpose = purpose; }
 
-    public String getRemark() { return remark; }
-    public void setRemark(String remark) { this.remark = remark; }
+    public String getBookedBy() { return bookedBy; }
+    public void setBookedBy(String bookedBy) { this.bookedBy = bookedBy; }
 
-    public String getScheduleId() { return scheduleId; }
-    public void setScheduleId(String scheduleId) { this.scheduleId = scheduleId; }
+    public String getBookedTime() { return bookedTime; }
+    public void setBookedTime(String bookedTime) { this.bookedTime = bookedTime; }
 
-    public String getSlotId() { return slotId; }
-    public void setSlotId(String slotId) { this.slotId = slotId; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 
-    public String getSpaceId() { return spaceId; }
-    public void setSpaceId(String spaceId) { this.spaceId = spaceId; }
+    public String getLorUpload() { return lorUpload; }
+    public void setLorUpload(String lorUpload) { this.lorUpload = lorUpload; }
 
-    public boolean isStaffApproval() { return staffApproval; }
-    public void setStaffApproval(boolean staffApproval) { this.staffApproval = staffApproval; }
+    public String getSlotStart() { return slotStart; }
+    public void setSlotStart(String slotStart) { this.slotStart = slotStart; }
+
+    public String getSpaceName() { return spaceName; }
+    public void setSpaceName(String spaceName) { this.spaceName = spaceName; }
+
+    public String getTimeSlot() { return timeSlot; }
+    public void setTimeSlot(String timeSlot) { this.timeSlot = timeSlot; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 
-    public long getTimestamp() { return timestamp; }
-    public void setTimestamp(long timestamp) { this.timestamp = timestamp; }
+    public String getRemark() { return remark; }
+    public void setRemark(String remark) { this.remark = remark; }
 
-    public String getUserId() { return userId; }
-    public void setUserId(String userId) { this.userId = userId; }
+    public boolean isStaffApproval() { return staffApproval; }
+    public void setStaffApproval(boolean staffApproval) { this.staffApproval = staffApproval; }
 }

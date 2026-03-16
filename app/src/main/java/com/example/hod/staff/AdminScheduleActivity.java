@@ -9,7 +9,7 @@ import android.view.View;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.hod.R;
+import com.example.campus_space_scheduler.R;
 
 public class AdminScheduleActivity extends AppCompatActivity {
 

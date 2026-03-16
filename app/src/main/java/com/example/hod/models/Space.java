@@ -1,17 +1,41 @@
 package com.example.hod.models;
 
 public class Space {
-    public String spaceName;
-    public String spaceType;
-    public int capacity;
-    public boolean availability;
+    private String capacity;
+    private String role;
+    private String roomName;
 
-    public Space() {}
+    public Space() {
+        // Default constructor required for calls to DataSnapshot.getValue(Space.class)
+    }
 
-    public Space(String spaceName, String spaceType, int capacity, boolean availability) {
-        this.spaceName = spaceName;
-        this.spaceType = spaceType;
+    public Space(String capacity, String role, String roomName) {
         this.capacity = capacity;
-        this.availability = availability;
+        this.role = role;
+        this.roomName = roomName;
+    }
+
+    public String getCapacity() {
+        return capacity;
+    }
+
+    public void setCapacity(String capacity) {
+        this.capacity = capacity;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+
+    public String getRoomName() {
+        return roomName;
+    }
+
+    public void setRoomName(String roomName) {
+        this.roomName = roomName;
     }
 }

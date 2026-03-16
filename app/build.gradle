@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace 'com.example.campus_space_scheduler'
-    compileSdk 36
+    compileSdk 34
 
     defaultConfig {
         applicationId "com.example.campus_space_scheduler"
         minSdk 24
-        targetSdk 35
+        targetSdk 34
         versionCode 1
         versionName "1.0"
 
@@ -35,18 +35,22 @@ android {
 
 dependencies {
     implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.auth)
     implementation(libs.firebase.database)
+    implementation(libs.firebase.firestore)
 
     implementation libs.appcompat
     implementation libs.material
     implementation libs.activity
     implementation libs.constraintlayout
-    implementation libs.firebase.auth
-    testImplementation libs.junit
-    androidTestImplementation libs.ext.junit
-    androidTestImplementation libs.espresso.core
+    
     implementation libs.google.firebase.auth
     implementation libs.play.services.auth
     implementation libs.play.services.auth.v2100
-    implementation 'com.firebaseui:firebase-ui-database:8.0.2' // do not change this
+    implementation 'com.firebaseui:firebase-ui-database:8.0.2'
+
+    testImplementation libs.junit
+    androidTestImplementation libs.ext.junit
+    androidTestImplementation libs.espresso.core
 }

@@ -9,19 +9,22 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.hod.R;
-import com.google.firebase.database.DataSnapshot;
-import com.google.firebase.database.DatabaseError;
-import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
-import com.google.firebase.database.ValueEventListener;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.example.campus_space_scheduler.R;
+import com.example.hod.repository.FirebaseRepository;
+import com.example.hod.utils.Result;
+
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Locale;
 
 public class LabLiveStatusActivity extends AppCompatActivity {
 
     private TextView tvStatus, tvCurrentSlot, tvBookedBy;
     private LinearLayout bookedDetailsLayout;
-    private DatabaseReference mDatabase;
-    private static final String LAB_ID = "CS-101";
+    private String labId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,36 +36,61 @@ public class LabLiveStatusActivity extends AppCompatActivity {
         tvBookedBy = findViewById(android.R.id.text1); 
         bookedDetailsLayout = findViewById(R.id.bookedDetailsLayout);
 
-        mDatabase = FirebaseDatabase.getInstance().getReference("live_status").child(LAB_ID);
+        labId = getIntent().getStringExtra("labId");
+        if (labId == null || labId.isEmpty()) {
+            Toast.makeText(this, "Error: missing Lab ID", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         fetchLiveStatus();
     }
 
     private void fetchLiveStatus() {
-        mDatabase.addValueEventListener(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (snapshot.exists()) {
-                    String status = snapshot.child("status").getValue(String.class);
-                    String slot = snapshot.child("current_slot").getValue(String.class);
-                    String bookedBy = snapshot.child("booked_by").getValue(String.class);
+        Calendar calendar = Calendar.getInstance();
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+        String currentDate = dateFormat.format(calendar.getTime());
 
-                    tvStatus.setText(status);
-                    tvCurrentSlot.setText("Current Slot: " + slot);
+        // Calculate time slot format: HH:mm -> HHMM (nearest 30m)
+        int hour = calendar.get(Calendar.HOUR_OF_DAY);
+        int minute = calendar.get(Calendar.MINUTE);
+        
+        int slotMinute = (minute >= 30) ? 30 : 0;
+        String timeSlot = String.format(Locale.getDefault(), "%02d%02d", hour, slotMinute);
+        
+        // Calculate the readable display format (e.g. 09:00 - 09:30)
+        String displayStart = String.format(Locale.getDefault(), "%02d:%02d", hour, slotMinute);
+        int endHour = hour;
+        int endMinute = slotMinute + 30;
+        if (endMinute >= 60) {
+            endHour++;
+            endMinute = 0;
+        }
+        String displayEnd = String.format(Locale.getDefault(), "%02d:%02d", endHour, endMinute);
+        String displaySlot = displayStart + " - " + displayEnd;
 
-                    if ("Occupied".equalsIgnoreCase(status) || "Booked".equalsIgnoreCase(status)) {
-                        tvStatus.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
-                        bookedDetailsLayout.setVisibility(View.VISIBLE);
-                    } else {
-                        tvStatus.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
-                        bookedDetailsLayout.setVisibility(View.GONE);
-                    }
+        FirebaseRepository repo = new FirebaseRepository();
+        repo.getDynamicLiveStatus(labId, currentDate, timeSlot, result -> {
+            if (result instanceof Result.Success) {
+                String status = ((Result.Success<String>) result).data;
+                tvStatus.setText(status);
+                tvCurrentSlot.setText("Current Slot: " + displaySlot);
+
+                if ("Occupied".equalsIgnoreCase(status)) {
+                    tvStatus.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+                    // Note: BookedDetails logic (who booked it) depends on querying the bookings node. 
+                    // Hide for now as LiveStatus only checks space occupancy.
+                    bookedDetailsLayout.setVisibility(View.GONE);
+                } else if ("Free".equalsIgnoreCase(status)) {
+                    tvStatus.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
+                    bookedDetailsLayout.setVisibility(View.GONE);
+                } else {
+                    tvStatus.setTextColor(getResources().getColor(android.R.color.darker_gray));
+                    bookedDetailsLayout.setVisibility(View.GONE);
                 }
-            }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(LabLiveStatusActivity.this, "Error fetching live status.", Toast.LENGTH_SHORT).show();
+            } else if (result instanceof Result.Error) {
+                String errorMsg = ((Result.Error<String>) result).exception.getMessage();
+                Toast.makeText(LabLiveStatusActivity.this, "Error fetching live status: " + errorMsg, Toast.LENGTH_LONG).show();
             }
         });
     }

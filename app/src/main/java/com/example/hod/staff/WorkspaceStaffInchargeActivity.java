@@ -6,7 +6,7 @@ import android.widget.Button;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.hod.R;
+import com.example.campus_space_scheduler.R;
 
 public class WorkspaceStaffInchargeActivity extends AppCompatActivity {
 

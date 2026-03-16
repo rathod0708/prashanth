@@ -8,7 +8,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
 
-import com.example.hod.R;
+import com.example.campus_space_scheduler.R;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.HashMap;
@@ -35,64 +35,67 @@ public class StaffDashboardActivity extends AppCompatActivity {
         CardView btnLabAdmins = findViewById(R.id.btnLabAdmins);
         View btnBookResource = findViewById(R.id.btnBookResource);
 
+        String currentLabId = getIntent().getStringExtra("labId");
+        final String labIdToPass;
+        if (currentLabId == null || currentLabId.isEmpty()) {
+            android.util.Log.w("StaffDashboard", "No labId passed in Intent. Using fallback 'lab1' for testing.");
+            labIdToPass = "lab1";
+        } else {
+            labIdToPass = currentLabId;
+        }
+
         if (btnEscalated != null) {
-            btnEscalated.setOnClickListener(v -> startActivity(new Intent(
-                    StaffDashboardActivity.this,
-                    PendingRequestsActivity.class
-            )));
+            btnEscalated.setOnClickListener(v -> {
+                Intent intent = new Intent(StaffDashboardActivity.this, PendingRequestsActivity.class);
+                intent.putExtra("labId", labIdToPass);
+                startActivity(intent);
+            });
         }
 
         if (btnLiveStatus != null) {
-            btnLiveStatus.setOnClickListener(v -> startActivity(new Intent(
-                    StaffDashboardActivity.this,
-                    LabLiveStatusActivity.class
-            )));
+            btnLiveStatus.setOnClickListener(v -> {
+                Intent intent = new Intent(StaffDashboardActivity.this, LabLiveStatusActivity.class);
+                intent.putExtra("labId", labIdToPass);
+                startActivity(intent);
+            });
         }
 
         if (btnViewSchedule != null) {
-            btnViewSchedule.setOnClickListener(v -> startActivity(new Intent(
-                    StaffDashboardActivity.this,
-                    ViewScheduleActivity.class
-            )));
+            btnViewSchedule.setOnClickListener(v -> {
+                Intent intent = new Intent(StaffDashboardActivity.this, ViewScheduleActivity.class);
+                intent.putExtra("labId", labIdToPass);
+                startActivity(intent);
+            });
         }
 
         if (btnApprovalHistory != null) {
-            btnApprovalHistory.setOnClickListener(v -> startActivity(new Intent(
-                    StaffDashboardActivity.this,
-                    ApprovalHistoryActivity.class
-            )));
+            btnApprovalHistory.setOnClickListener(v -> {
+                Intent intent = new Intent(StaffDashboardActivity.this, ApprovalHistoryActivity.class);
+                intent.putExtra("labId", labIdToPass);
+                startActivity(intent);
+            });
         }
 
         if (btnLabDetails != null) {
-            btnLabDetails.setOnClickListener(v -> startActivity(new Intent(
-                    StaffDashboardActivity.this,
-                    LabDetailsActivity.class
-            )));
+            btnLabDetails.setOnClickListener(v -> {
+                Intent intent = new Intent(StaffDashboardActivity.this, LabDetailsActivity.class);
+                intent.putExtra("labId", labIdToPass); 
+                startActivity(intent);
+            });
         }
 
         if (btnLabAdmins != null) {
-            btnLabAdmins.setOnClickListener(v -> startActivity(new Intent(
-                    StaffDashboardActivity.this,
-                    LabAdminsHomeActivity.class
-            )));
+            btnLabAdmins.setOnClickListener(v -> {
+                Intent intent = new Intent(StaffDashboardActivity.this, LabAdminsHomeActivity.class);
+                intent.putExtra("labId", labIdToPass);
+                startActivity(intent);
+            });
         }
 
         if (btnBookResource != null) {
             btnBookResource.setOnClickListener(v -> {
-                // TEST SAVE DATA TO FIRESTORE
-                Map<String, Object> booking = new HashMap<>();
-                booking.put("spaceName", "NSL");
-                booking.put("status", "pending");
-                booking.put("timestamp", System.currentTimeMillis());
-
-                db.collection("bookings")
-                        .add(booking)
-                        .addOnSuccessListener(documentReference -> {
-                            Toast.makeText(StaffDashboardActivity.this, "Booking Saved to Firestore!", Toast.LENGTH_SHORT).show();
-                        })
-                        .addOnFailureListener(e -> {
-                            Toast.makeText(StaffDashboardActivity.this, "Firestore Save Failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                        });
+                // Future Implementation: Launch actual booking flow
+                Toast.makeText(StaffDashboardActivity.this, "Booking flow coming soon!", Toast.LENGTH_SHORT).show();
             });
         }
     }

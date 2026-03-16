@@ -10,7 +10,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.hod.R;
+import com.example.campus_space_scheduler.R;
 import com.example.hod.hod.HodDashboardActivity;
 import com.example.hod.models.User;
 import com.example.hod.repository.FirestoreRepository;

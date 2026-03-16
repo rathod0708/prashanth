@@ -13,6 +13,8 @@ import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.*;
 import com.google.firebase.database.FirebaseDatabase;
+import com.example.hod.hod.HodDashboardActivity;
+import com.example.hod.staff.StaffDashboardActivity;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -40,12 +42,12 @@ public class LoginActivity extends AppCompatActivity {
         googleClient = GoogleSignIn.getClient(this, options);
 
         binding.btnLogin.setOnClickListener(v -> emailLogin());
-        binding.btnGoogle.setOnClickListener(v -> googleLogin());
-        binding.tvForgotPass.setOnClickListener(v ->
-                startActivity(new Intent(this, ForgotPasswordActivity.class)));
+        // binding.btnGoogle.setOnClickListener(v -> googleLogin());
+        // binding.tvForgotPass.setOnClickListener(v ->
+        //        startActivity(new Intent(this, ForgotPasswordActivity.class)));
 
-        binding.tvSignUp.setOnClickListener(v ->
-                startActivity(new Intent(this, SignUpActivity.class)));
+        // binding.tvSignUp.setOnClickListener(v ->
+        //        startActivity(new Intent(this, SignUpActivity.class)));
     }
 
     // ------------------------------------------------
@@ -54,8 +56,8 @@ public class LoginActivity extends AppCompatActivity {
 
     private void emailLogin() {
 
-        String email = binding.etUser.getText().toString().trim();
-        String password = binding.etPass.getText().toString().trim();
+        String email = binding.etEmail.getText().toString().trim();
+        String password = binding.etPassword.getText().toString().trim();
 
         if(email.isEmpty() || password.isEmpty()){
             toast("Fields required");
@@ -64,7 +66,7 @@ public class LoginActivity extends AppCompatActivity {
 
         auth.signInWithEmailAndPassword(email,password)
                 .addOnSuccessListener(result -> verifyUser(result.getUser()))
-                .addOnFailureListener(e -> toast("Login failed"));
+                .addOnFailureListener(e -> toast("Login failed: " + e.getMessage()));
     }
 
     // ------------------------------------------------
@@ -115,7 +117,26 @@ public class LoginActivity extends AppCompatActivity {
 
                     if(snapshot.exists()){
                         LogHelper.log("LOGIN", user.getEmail() + " logged in");
-                        startActivity(new Intent(this, MainActivity.class));
+
+                        String role = snapshot.child("role").getValue(String.class);
+                        String inchargeToSpace = snapshot.child("inchargeToSpace").getValue(String.class);
+
+                        Intent intent;
+                        if ("hod".equalsIgnoreCase(role)) {
+                            intent = new Intent(this, HodDashboardActivity.class);
+                        } else if ("StaffIncharge".equalsIgnoreCase(role) || "staff".equalsIgnoreCase(role)) {
+                            intent = new Intent(this, StaffDashboardActivity.class);
+                            if (inchargeToSpace != null) {
+                                intent.putExtra("labId", inchargeToSpace);
+                            } else {
+                                intent.putExtra("labId", "lab1"); // Fallback
+                            }
+                        } else {
+                            // Default / Student
+                            intent = new Intent(this, MainActivity.class);
+                        }
+
+                        startActivity(intent);
                         finish();
 
                     }else{

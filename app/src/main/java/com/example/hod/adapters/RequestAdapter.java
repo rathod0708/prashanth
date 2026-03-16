@@ -11,7 +11,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.example.hod.R;
+import com.example.campus_space_scheduler.R;
 import com.example.hod.models.Booking;
 import com.example.hod.staff.RequestDetailActivity;
 
@@ -39,12 +39,13 @@ public class RequestAdapter extends RecyclerView.Adapter<RequestAdapter.RequestV
     @Override
     public void onBindViewHolder(@NonNull RequestViewHolder holder, int position) {
         Booking booking = bookingList.get(position);
+        if (booking == null) return;
 
-        holder.tvUsername.setText("User: " + booking.getUserId());
-        holder.tvLabName.setText("Space: " + booking.getSpaceId());
-        holder.tvSlot.setText("Slot: " + booking.getSlotId());
-        holder.tvReason.setText("Purpose: " + booking.getPurpose());
-        holder.tvStatus.setText("Status: " + booking.getStatus());
+        holder.tvUsername.setText("User: " + (booking.getBookedBy() != null ? booking.getBookedBy() : "N/A"));
+        holder.tvLabName.setText("Space: " + (booking.getSpaceName() != null ? booking.getSpaceName() : "N/A"));
+        holder.tvSlot.setText("Slot: " + (booking.getTimeSlot() != null ? booking.getTimeSlot() : "N/A"));
+        holder.tvReason.setText("Purpose: " + (booking.getPurpose() != null ? booking.getPurpose() : "N/A"));
+        holder.tvStatus.setText("Status: " + (booking.getStatus() != null ? booking.getStatus() : "N/A"));
 
         holder.itemView.setOnClickListener(v -> {
             Intent intent = new Intent(context, RequestDetailActivity.class);

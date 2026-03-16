@@ -89,18 +89,20 @@
                         android:layout_marginStart="16dp">
 
                         <TextView
+                            android:id="@+id/tvAdminName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="John Doe"
+                            android:text=""
                             android:textAppearance="?attr/textAppearanceHeadline6"
                             android:textColor="@color/text_primary"
                             android:textStyle="bold"
                             android:textSize="16sp"/>
 
                         <TextView
+                            android:id="@+id/tvAdminRole"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="System Administrator"
+                            android:text=""
                             android:textColor="@color/text_secondary"
                             android:textAppearance="?attr/textAppearanceCaption"/>
                     </LinearLayout>
